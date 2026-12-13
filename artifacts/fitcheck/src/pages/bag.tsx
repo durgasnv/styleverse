@@ -1,5 +1,6 @@
 import { useStore } from '../hooks/use-store';
-import { useProducts } from '../hooks/use-catalog';
+import { useBag } from '../hooks/use-bag';
+import { COUPON, couponProblem } from '../lib/pricing';
 import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { X, Plus, Minus } from 'lucide-react';
@@ -8,24 +9,17 @@ import { useState } from 'react';
 import { PageEmpty, PageLoading } from '../components/PageState';
 
 export default function Bag() {
-  const { state, updateBagItem, removeBagItem, toggleWishlist } = useStore();
-  const { products, isLoading } = useProducts();
+  const { state, updateBagItem, removeBagItem, setCoupon } = useStore();
+  const { items: bagItems, itemCount, coupon, totals, isLoading } = useBag();
   const [, setLocation] = useLocation();
   const [promoCode, setPromoCode] = useState('');
-  const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
 
-  // Hydrate bag items with product details
-  const bagItems = state.bag.map(item => {
-    const product = products.find(p => p.id === item.productId);
-    return { ...item, product };
-  }).filter(item => item.product !== undefined) as (typeof state.bag[0] & { product: typeof products[0] })[];
-
-  const handleApplyPromo = () => {
-    if (promoCode.toUpperCase() === 'FITCHECK') {
-      setAppliedPromo(promoCode.toUpperCase());
-    } else {
-      alert("That promo code isn’t valid. Try FITCHECK.");
-    }
+  const handleApplyPromo = (e: React.FormEvent) => {
+    e.preventDefault();
+    const problem = couponProblem(promoCode, state.orders.length);
+    setPromoError(problem);
+    if (!problem) setCoupon(COUPON.code);
   };
 
   if (isLoading) return <PageLoading />;
@@ -38,13 +32,6 @@ export default function Bag() {
     );
   }
 
-  const totalMRP = bagItems.reduce((acc, item) => acc + (item.product.mrp * item.qty), 0);
-  const totalDiscount = bagItems.reduce((acc, item) => acc + ((item.product.mrp - item.product.price) * item.qty), 0);
-  const extraDiscount = appliedPromo ? 500 : 0;
-  const deliveryFee = totalMRP - totalDiscount > 999 ? 0 : 99;
-  const finalTotal = totalMRP - totalDiscount - extraDiscount + deliveryFee;
-  const itemCount = bagItems.reduce((a, b) => a + b.qty, 0);
-
   return (
     <div className="container pt-2 pb-(--section-gap-s)">
       <h1 className="page-head max-w-none">Your bag</h1>
@@ -52,7 +39,7 @@ export default function Bag() {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="num font-medium">
-              {deliveryFee === 0 ? 'Free delivery on this order.' : `Delivery is ₹${deliveryFee}. It’s free above ₹999.`}
+              {totals.delivery === 0 ? 'Free delivery on this order.' : `Delivery is ₹${totals.delivery}. It’s free above ₹999.`}
             </p>
             <Button variant="outline" size="sm">Enter pincode</Button>
           </div>
@@ -99,29 +86,30 @@ export default function Bag() {
         </div>
 
         <aside className="sheet-lift min-w-0 p-5 sm:p-8 lg:sticky lg:top-[calc(var(--nav-height)+var(--space-md))]">
-          {!appliedPromo ? (
-            <div>
+          {!coupon ? (
+            <form onSubmit={handleApplyPromo}>
               <label htmlFor="promo" className="font-medium">Promo code</label>
               <div className="mt-2 flex gap-2">
-                <Input id="promo" value={promoCode} onChange={(e) => setPromoCode(e.target.value)} autoComplete="off" className="min-w-0" />
-                <Button variant="outline" onClick={handleApplyPromo}>Apply</Button>
+                <Input id="promo" value={promoCode} onChange={(e) => { setPromoCode(e.target.value); setPromoError(null); }} autoComplete="off" aria-describedby={promoError ? 'promo-error' : undefined} aria-invalid={!!promoError} className="min-w-0" />
+                <Button type="submit" variant="outline">Apply</Button>
               </div>
-            </div>
+              {promoError && <p id="promo-error" role="alert" className="mt-2 font-medium text-error">{promoError}</p>}
+            </form>
           ) : (
             <div className="flex items-center justify-between border border-ink px-4 py-1">
-              <span className="font-medium">{appliedPromo} applied</span>
-              <button type="button" onClick={() => setAppliedPromo(null)} className="link min-h-10 text-sm">Remove</button>
+              <span className="font-medium">{coupon} applied</span>
+              <button type="button" onClick={() => setCoupon(null)} className="link min-h-10 text-sm">Remove</button>
             </div>
           )}
 
           <h2 className="mt-8 text-3xl">Price details</h2>
           <dl className="num mt-3 space-y-2">
-            <div className="flex justify-between gap-4"><dt>Total MRP, {itemCount} {itemCount === 1 ? 'item' : 'items'}</dt><dd>₹{totalMRP}</dd></div>
-            <div className="flex justify-between gap-4"><dt>Discount on MRP</dt><dd>-₹{totalDiscount}</dd></div>
-            {appliedPromo && <div className="flex justify-between gap-4"><dt>Coupon discount</dt><dd>-₹{extraDiscount}</dd></div>}
+            <div className="flex justify-between gap-4"><dt>Total MRP, {itemCount} {itemCount === 1 ? 'item' : 'items'}</dt><dd>₹{totals.mrp}</dd></div>
+            <div className="flex justify-between gap-4"><dt>Discount on MRP</dt><dd>-₹{totals.discount}</dd></div>
+            {coupon && <div className="flex justify-between gap-4"><dt>Coupon discount</dt><dd>-₹{totals.couponOff}</dd></div>}
             <div className="flex justify-between gap-4"><dt>Platform fee</dt><dd>Free</dd></div>
-            <div className="flex justify-between gap-4"><dt>Shipping fee</dt><dd>{deliveryFee === 0 ? 'Free' : `₹${deliveryFee}`}</dd></div>
-            <div className="flex items-baseline justify-between gap-4 border-t border-ink pt-3 text-xl font-medium"><dt>Total amount</dt><dd>₹{finalTotal}</dd></div>
+            <div className="flex justify-between gap-4"><dt>Shipping fee</dt><dd>{totals.delivery === 0 ? 'Free' : `₹${totals.delivery}`}</dd></div>
+            <div className="flex items-baseline justify-between gap-4 border-t border-ink pt-3 text-xl font-medium"><dt>Total amount</dt><dd>₹{totals.total}</dd></div>
           </dl>
           <Button size="lg" className="mt-6 w-full" onClick={() => setLocation('/checkout')}>Place order</Button>
         </aside>

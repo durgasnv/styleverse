@@ -1,42 +1,46 @@
-import { useStore } from '../hooks/use-store';
-import { useProducts } from '../hooks/use-catalog';
+import { useState, useEffect } from 'react';
 import { useLocation } from 'wouter';
+import { useStore, type Address, type PaymentMethod } from '../hooks/use-store';
+import { useBag } from '../hooks/use-bag';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useState, useEffect } from 'react';
 import { PageEmpty, PageLoading } from '../components/PageState';
 
+const PAYMENT_METHODS: { key: PaymentMethod; label: string }[] = [
+  { key: 'upi', label: 'UPI' },
+  { key: 'card', label: 'Credit or debit card' },
+  { key: 'cod', label: 'Cash on delivery' },
+];
+
+// At least one character that isn't a space.
+const NOT_BLANK = '.*\\S.*';
+
 export default function Checkout() {
-  const { state, clearBag } = useStore();
-  const { products, isLoading } = useProducts();
+  const { state, saveAddress, placeOrder } = useStore();
+  const { items: bagItems, coupon, totals, isLoading } = useBag();
   const [, setLocation] = useLocation();
   const [step, setStep] = useState<1 | 2>(1);
-  const [paymentMethod, setPaymentMethod] = useState('upi');
-  const [orderComplete, setOrderComplete] = useState(false);
-  const [orderId, setOrderId] = useState('');
-
-  const bagItems = state.bag.map(item => {
-    const product = products.find(p => p.id === item.productId);
-    return { ...item, product };
-  }).filter(item => item.product !== undefined) as (typeof state.bag[0] & { product: typeof products[0] })[];
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
+  const [orderId, setOrderId] = useState<string | null>(null);
+  const address = state.address;
 
   // Redirect out of an empty-bag checkout as an effect, not as a render side effect.
   useEffect(() => {
-    if (!isLoading && !orderComplete && bagItems.length === 0) {
+    if (!isLoading && !orderId && bagItems.length === 0) {
       setLocation('/bag');
     }
-  }, [isLoading, orderComplete, bagItems.length, setLocation]);
+  }, [isLoading, orderId, bagItems.length, setLocation]);
 
   if (isLoading) return <PageLoading />;
 
-  if (orderComplete) {
+  if (orderId) {
     return (
       <PageEmpty
         title="Order confirmed"
         action={
           <>
-            <Button onClick={() => setLocation('/my-looks')}>View My Looks</Button>
+            <Button onClick={() => setLocation('/orders')}>View your orders</Button>
             <Button variant="outline" onClick={() => setLocation('/')}>Home</Button>
           </>
         }
@@ -50,15 +54,43 @@ export default function Checkout() {
     return null;
   }
 
-  const totalMRP = bagItems.reduce((acc, item) => acc + (item.product.mrp * item.qty), 0);
-  const totalDiscount = bagItems.reduce((acc, item) => acc + ((item.product.mrp - item.product.price) * item.qty), 0);
-  const finalTotal = totalMRP - totalDiscount;
+  // The browser has already checked the fields by the time either submit handler runs.
+  const handleAddress = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const field = (name: keyof Address) => String(data.get(name) ?? '').trim();
+    saveAddress({
+      firstName: field('firstName'),
+      lastName: field('lastName'),
+      street: field('street'),
+      city: field('city'),
+      pincode: field('pincode'),
+    });
+    setStep(2);
+  };
 
-  const handlePlaceOrder = () => {
-    const newOrderId = `ORD${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`;
-    setOrderId(newOrderId);
-    clearBag();
-    setOrderComplete(true);
+  // Payment details are checked for shape only. They are never read or stored.
+  const handlePlaceOrder = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!address) return setStep(1);
+    const id = `ORD${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`;
+    setOrderId(id);
+    placeOrder({
+      id,
+      placedAt: new Date().toISOString(),
+      items: bagItems.map(({ product, size, qty }) => ({
+        productId: product.id,
+        name: product.name,
+        brand: product.brand,
+        image: product.images[0],
+        size,
+        qty,
+        price: product.price,
+      })),
+      total: totals.total,
+      paymentMethod,
+      address,
+    });
     window.scrollTo(0, 0);
   };
 
@@ -73,20 +105,20 @@ export default function Checkout() {
               {step === 2 && <Button variant="link" size="sm" className="px-0" onClick={() => setStep(1)}>Change</Button>}
             </div>
 
-            {step === 1 ? (
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <div><Label htmlFor="first">First name</Label><Input id="first" required autoComplete="given-name" defaultValue="Rahul" className="mt-2" /></div>
-                <div><Label htmlFor="last">Last name</Label><Input id="last" required autoComplete="family-name" defaultValue="Sharma" className="mt-2" /></div>
-                <div className="sm:col-span-2"><Label htmlFor="address">Address</Label><Input id="address" required autoComplete="street-address" defaultValue="123, Tech Park, Block C" className="mt-2" /></div>
-                <div><Label htmlFor="city">City</Label><Input id="city" required autoComplete="address-level2" defaultValue="Bangalore" className="mt-2" /></div>
-                <div><Label htmlFor="pin">Pincode</Label><Input id="pin" required inputMode="numeric" autoComplete="postal-code" defaultValue="560001" className="num mt-2" /></div>
-                <Button size="lg" onClick={() => setStep(2)} className="mt-2 sm:col-span-2">Deliver here</Button>
-              </div>
+            {step === 1 || !address ? (
+              <form onSubmit={handleAddress} className="mt-5 grid gap-4 sm:grid-cols-2">
+                <div><Label htmlFor="first">First name</Label><Input id="first" name="firstName" required pattern={NOT_BLANK} title="Enter your first name" autoComplete="given-name" defaultValue={address?.firstName} className="mt-2" /></div>
+                <div><Label htmlFor="last">Last name</Label><Input id="last" name="lastName" required pattern={NOT_BLANK} title="Enter your last name" autoComplete="family-name" defaultValue={address?.lastName} className="mt-2" /></div>
+                <div className="sm:col-span-2"><Label htmlFor="address">Address</Label><Input id="address" name="street" required pattern={NOT_BLANK} title="Enter your address" autoComplete="street-address" defaultValue={address?.street} className="mt-2" /></div>
+                <div><Label htmlFor="city">City</Label><Input id="city" name="city" required pattern={NOT_BLANK} title="Enter your city" autoComplete="address-level2" defaultValue={address?.city} className="mt-2" /></div>
+                <div><Label htmlFor="pin">Pincode</Label><Input id="pin" name="pincode" required pattern="[1-9][0-9]{5}" title="A pincode has 6 digits" maxLength={6} inputMode="numeric" autoComplete="postal-code" defaultValue={address?.pincode} className="num mt-2" /></div>
+                <Button type="submit" size="lg" className="mt-2 sm:col-span-2">Deliver here</Button>
+              </form>
             ) : (
-              <p className="mt-3">
-                <span className="font-medium">Rahul Sharma</span>
+              <p className="mt-3 break-words">
+                <span className="font-medium">{address.firstName} {address.lastName}</span>
                 <br />
-                123, Tech Park, Block C, Bangalore 560001
+                {address.street}, {address.city} {address.pincode}
               </p>
             )}
           </section>
@@ -94,13 +126,9 @@ export default function Checkout() {
           <section className="border-t border-ink py-7">
             <h2 className="text-3xl">2. Payment method</h2>
             {step === 2 && (
-              <>
+              <form onSubmit={handlePlaceOrder}>
                 <div className="mt-5 flex flex-wrap gap-2">
-                  {[
-                    { key: 'upi', label: 'UPI' },
-                    { key: 'card', label: 'Credit or debit card' },
-                    { key: 'cod', label: 'Cash on delivery' },
-                  ].map((m) => (
+                  {PAYMENT_METHODS.map((m) => (
                     <button key={m.key} type="button" className="chip min-h-11 text-base" aria-pressed={paymentMethod === m.key} onClick={() => setPaymentMethod(m.key)}>
                       {m.label}
                     </button>
@@ -111,22 +139,22 @@ export default function Checkout() {
                   {paymentMethod === 'upi' && (
                     <>
                       <Label htmlFor="upi">UPI ID</Label>
-                      <Input id="upi" placeholder="username@upi" autoComplete="off" className="mt-2" />
+                      <Input id="upi" required pattern="[A-Za-z0-9._\-]+@[A-Za-z]+" title="A UPI ID looks like name@bank" placeholder="username@upi" autoComplete="off" className="mt-2" />
                     </>
                   )}
                   {paymentMethod === 'card' && (
                     <div className="grid grid-cols-2 gap-4">
-                      <div className="col-span-2"><Label htmlFor="card">Card number</Label><Input id="card" inputMode="numeric" autoComplete="cc-number" className="num mt-2" /></div>
-                      <div><Label htmlFor="exp">Expiry</Label><Input id="exp" placeholder="MM/YY" autoComplete="cc-exp" className="num mt-2" /></div>
-                      <div><Label htmlFor="cvv">CVV</Label><Input id="cvv" type="password" inputMode="numeric" autoComplete="cc-csc" className="num mt-2" /></div>
+                      <div className="col-span-2"><Label htmlFor="card">Card number</Label><Input id="card" required pattern="([0-9] ?){13,19}" title="Enter the 13 to 19 digits on your card" inputMode="numeric" autoComplete="cc-number" className="num mt-2" /></div>
+                      <div><Label htmlFor="exp">Expiry</Label><Input id="exp" required pattern="(0[1-9]|1[0-2])/[0-9]{2}" title="Enter the expiry as MM/YY" placeholder="MM/YY" autoComplete="cc-exp" className="num mt-2" /></div>
+                      <div><Label htmlFor="cvv">CVV</Label><Input id="cvv" type="password" required pattern="[0-9]{3,4}" title="Enter the 3 or 4 digit CVV" maxLength={4} inputMode="numeric" autoComplete="cc-csc" className="num mt-2" /></div>
                     </div>
                   )}
-                  {paymentMethod === 'cod' && <p className="num">Please keep ₹{finalTotal} ready in cash or UPI when the delivery executive arrives.</p>}
-                  <Button size="lg" onClick={handlePlaceOrder} className="num mt-6 w-full">
-                    {paymentMethod === 'cod' ? 'Place order' : `Pay ₹${finalTotal}`}
+                  {paymentMethod === 'cod' && <p className="num">Please keep ₹{totals.total} ready in cash or UPI when the delivery executive arrives.</p>}
+                  <Button type="submit" size="lg" className="num mt-6 w-full">
+                    {paymentMethod === 'cod' ? 'Place order' : `Pay ₹${totals.total}`}
                   </Button>
                 </div>
-              </>
+              </form>
             )}
           </section>
         </div>
@@ -145,7 +173,12 @@ export default function Checkout() {
               </li>
             ))}
           </ul>
-          <p className="num mt-5 flex items-baseline justify-between text-xl font-medium"><span>Total amount</span><span>₹{finalTotal}</span></p>
+          <dl className="num mt-5 space-y-2">
+            <div className="flex justify-between gap-4"><dt>Items</dt><dd>₹{totals.mrp - totals.discount}</dd></div>
+            {coupon && <div className="flex justify-between gap-4"><dt>{coupon}</dt><dd>-₹{totals.couponOff}</dd></div>}
+            <div className="flex justify-between gap-4"><dt>Shipping fee</dt><dd>{totals.delivery === 0 ? 'Free' : `₹${totals.delivery}`}</dd></div>
+            <div className="flex items-baseline justify-between gap-4 border-t border-ink pt-3 text-xl font-medium"><dt>Total amount</dt><dd>₹{totals.total}</dd></div>
+          </dl>
         </aside>
       </div>
     </div>

@@ -22,7 +22,7 @@ export function SubmissionDetailModal({
 }) {
   const { products } = useProducts();
   const identity = useIdentity();
-  const { toggleWishlist } = useStore();
+  const { state, toggleWishlist } = useStore();
   const voteEntry = useVoteChallengeEntry(challengeId);
   const { hasVoted, markVoted } = useVotedEntries();
   const { toast } = useToast();
@@ -53,8 +53,8 @@ export function SubmissionDetailModal({
   };
 
   const handleSave = () => {
-    entry.productIds.forEach((id) => toggleWishlist(id));
-    toast({ title: 'Saved to wishlist', description: `${entry.productIds.length} items added.` });
+    entry.productIds.filter((id) => !state.wishlist.includes(id)).forEach(toggleWishlist);
+    toast({ title: 'Saved to wishlist' });
   };
 
   const handleShare = async () => {

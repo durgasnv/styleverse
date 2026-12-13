@@ -27,6 +27,13 @@ interface CanvasItem {
 
 type StudioMode = 'canvas' | 'tryon';
 
+// Size of a piece on the board, frame included. Used to keep pieces inside it.
+const PIECE_W = 120;
+const PIECE_H = 156;
+const PIECE_GAP = 12;
+
+const clamp = (value: number, max: number) => Math.max(0, Math.min(value, Math.max(0, max)));
+
 function downloadImage(dataUrl: string) {
   const a = document.createElement('a');
   a.href = dataUrl;
@@ -68,7 +75,7 @@ export default function Canvas() {
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const tryOnFileInputRef = useRef<HTMLInputElement>(null);
-  const [draggedItem, setDraggedItem] = useState<{id: string, isFromCatalog: boolean} | null>(null);
+  const [draggedProductId, setDraggedProductId] = useState<string | null>(null); // catalog product id
   const [highestZ, setHighestZ] = useState(1);
   const [isSharing, setIsSharing] = useState(false);
 
@@ -126,99 +133,85 @@ export default function Canvas() {
     return matchesSearch && matchesCat && matchesSubcat;
   });
 
-  // Drag handlers for catalog items
+  const addToCanvas = (product: Product, x: number, y: number) => {
+    const z = highestZ + 1;
+    setHighestZ(z);
+    setItems((prev) => [...prev, { id: `canvas_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, product, x, y, z }]);
+  };
+
+  // Tap, click or Enter on a catalog piece. Dragging needs a mouse, so this is
+  // how pieces are added on a phone. They land in rows across the board.
+  const handlePickFromCatalog = (product: Product) => {
+    const board = canvasRef.current;
+    if (!board) return addToCanvas(product, 60, 60); // try-on mode: no board on screen to place it on
+    const perRow = Math.max(1, Math.floor((board.clientWidth - PIECE_GAP) / (PIECE_W + PIECE_GAP)));
+    const rows = Math.max(1, Math.floor((board.clientHeight - PIECE_GAP) / (PIECE_H + PIECE_GAP)));
+    const slot = items.length % (perRow * rows);
+    addToCanvas(product, PIECE_GAP + (slot % perRow) * (PIECE_W + PIECE_GAP), PIECE_GAP + Math.floor(slot / perRow) * (PIECE_H + PIECE_GAP));
+  };
+
   const handleDragStartCatalog = (e: React.DragEvent, product: Product) => {
-    setDraggedItem({ id: product.id, isFromCatalog: true });
+    setDraggedProductId(product.id);
     // This is required for Firefox
     e.dataTransfer.setData('text/plain', product.id);
     e.dataTransfer.effectAllowed = 'copy';
   };
 
-  // Drag handlers for canvas items
-  const handleDragStartCanvas = (e: React.DragEvent, id: string) => {
-    setDraggedItem({ id, isFromCatalog: false });
-
-    // Bring to front
-    const newZ = highestZ + 1;
-    setHighestZ(newZ);
-    setItems(items.map(item => item.id === id ? { ...item, z: newZ } : item));
-
-    e.dataTransfer.setData('text/plain', id);
-    e.dataTransfer.effectAllowed = 'move';
-  };
-
-  // Canvas drop handlers
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
-    e.dataTransfer.dropEffect = draggedItem?.isFromCatalog ? 'copy' : 'move';
+    e.dataTransfer.dropEffect = 'copy';
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    if (!canvasRef.current || !draggedItem) return;
-
+    const product = allProducts.find((p) => p.id === draggedProductId);
+    setDraggedProductId(null);
+    if (!canvasRef.current || !product) return;
     const rect = canvasRef.current.getBoundingClientRect();
-
-    // Try to center the image on the cursor (assuming ~100px width image)
-    const x = e.clientX - rect.left - 50;
-    const y = e.clientY - rect.top - 75;
-
-    if (draggedItem.isFromCatalog) {
-      const product = allProducts.find(p => p.id === draggedItem.id);
-      if (product) {
-        const newItem: CanvasItem = {
-          id: `canvas_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
-          product,
-          x: Math.max(0, Math.min(x, rect.width - 100)),
-          y: Math.max(0, Math.min(y, rect.height - 150)),
-          z: highestZ + 1
-        };
-        setHighestZ(highestZ + 1);
-        setItems([...items, newItem]);
-      }
-    } else {
-      setItems(items.map(item => {
-        if (item.id === draggedItem.id) {
-          return {
-            ...item,
-            x: Math.max(0, Math.min(x, rect.width - 100)),
-            y: Math.max(0, Math.min(y, rect.height - 150))
-          };
-        }
-        return item;
-      }));
-    }
-    setDraggedItem(null);
+    // Centre the piece on the cursor.
+    addToCanvas(
+      product,
+      clamp(e.clientX - rect.left - PIECE_W / 2, rect.width - PIECE_W),
+      clamp(e.clientY - rect.top - PIECE_H / 2, rect.height - PIECE_H),
+    );
   };
 
-  const removeItem = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setItems(items.filter(i => i.id !== id));
+  // Moving a piece already on the board uses pointer events rather than HTML
+  // drag and drop, which touch screens don't fire.
+  const grabOffset = useRef<{ x: number; y: number } | null>(null);
+
+  const handlePieceDown = (e: React.PointerEvent, item: CanvasItem) => {
+    if (e.button !== 0) return;
+    const z = highestZ + 1;
+    setHighestZ(z);
+    setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, z } : i)));
+    grabOffset.current = { x: e.clientX - item.x, y: e.clientY - item.y };
+    e.currentTarget.setPointerCapture(e.pointerId);
   };
+
+  const handlePieceMove = (e: React.PointerEvent, id: string) => {
+    const grab = grabOffset.current;
+    const board = canvasRef.current;
+    if (!grab || !board) return;
+    const x = clamp(e.clientX - grab.x, board.clientWidth - PIECE_W);
+    const y = clamp(e.clientY - grab.y, board.clientHeight - PIECE_H);
+    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, x, y } : i)));
+  };
+
+  const handlePieceUp = () => {
+    grabOffset.current = null;
+  };
+
+  const removeItem = (id: string) => setItems((prev) => prev.filter((i) => i.id !== id));
 
   // Lets you drag a new catalog item straight onto the try-on stage (image
   // area or the selected-items tray) to add it to the outfit without leaving
-  // try-on mode — unlike handleDrop, there's no canvas position to compute,
-  // items here aren't placed, just added to the outfit set.
+  // try-on mode. Unlike handleDrop, there's no board position to compute.
   const handleDropOnTryOnStage = (e: React.DragEvent) => {
     e.preventDefault();
-    if (!draggedItem?.isFromCatalog) {
-      setDraggedItem(null);
-      return;
-    }
-    const product = allProducts.find(p => p.id === draggedItem.id);
-    if (product) {
-      const newItem: CanvasItem = {
-        id: `canvas_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
-        product,
-        x: 60,
-        y: 60,
-        z: highestZ + 1,
-      };
-      setHighestZ(highestZ + 1);
-      setItems(prev => [...prev, newItem]);
-    }
-    setDraggedItem(null);
+    const product = allProducts.find((p) => p.id === draggedProductId);
+    setDraggedProductId(null);
+    if (product) addToCanvas(product, 60, 60);
   };
 
   const handleSaveLook = async () => {
@@ -416,8 +409,18 @@ export default function Canvas() {
             {filteredProducts.map((product) => (
               <div
                 key={product.id}
+                role="button"
+                tabIndex={0}
+                aria-label={`Add ${product.name}`}
                 draggable
                 onDragStart={(e) => handleDragStartCatalog(e, product)}
+                onClick={() => handlePickFromCatalog(product)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handlePickFromCatalog(product);
+                  }
+                }}
                 className="min-w-0 cursor-grab outline-offset-4 hover:outline-2 hover:outline-ink active:cursor-grabbing"
               >
                 <img src={product.images[0]} alt={product.name} width="150" height="200" loading="lazy" className="pointer-events-none aspect-[3/4] w-full bg-paper-4 object-cover" draggable={false} />
@@ -438,21 +441,23 @@ export default function Canvas() {
             {items.length === 0 && (
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
                 <p className="poster text-[clamp(3rem,7vw,7rem)]">Drop a fit here</p>
-                <p className="mt-3 text-lg">Drag pieces from the catalog onto the board.</p>
+                <p className="mt-3 text-lg">Tap a piece to add it, or drag it onto the board.</p>
               </div>
             )}
 
             {items.map((item) => (
               <div
                 key={item.id}
-                draggable
-                onDragStart={(e) => handleDragStartCanvas(e, item.id)}
-                className="absolute cursor-move touch-none"
+                onPointerDown={(e) => handlePieceDown(e, item)}
+                onPointerMove={(e) => handlePieceMove(e, item.id)}
+                onPointerUp={handlePieceUp}
+                onPointerCancel={handlePieceUp}
+                className="absolute cursor-move touch-none select-none"
                 style={{
                   left: item.x,
                   top: item.y,
                   zIndex: item.z,
-                  width: 120, // fixed display width on canvas
+                  width: PIECE_W,
                 }}
               >
                 <div className="bg-paper-3 p-1.5 shadow-sheet">
@@ -461,7 +466,8 @@ export default function Canvas() {
                 <button
                   type="button"
                   aria-label={`Remove ${item.product.name}`}
-                  onClick={(e) => removeItem(item.id, e)}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => removeItem(item.id)}
                   className="absolute top-0 right-0 grid size-8 place-content-center bg-paper-3 hover:bg-ink hover:text-paper-3"
                 >
                   <X className="size-4" aria-hidden="true" />
@@ -604,7 +610,7 @@ export default function Canvas() {
               {uniqueProducts.length > MAX_TRYON_GARMENTS && `, only the first ${MAX_TRYON_GARMENTS} are used`}
             </p>
             {uniqueProducts.length === 0 ? (
-              <p className="mt-2 text-ink-3">Drag items here to try them on.</p>
+              <p className="mt-2 text-ink-3">Tap or drag items from the catalog to try them on.</p>
             ) : (
               <ul className="mt-2">
                 {uniqueProducts.map((product) => (

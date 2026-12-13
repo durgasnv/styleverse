@@ -51,7 +51,7 @@ export default function Collections() {
 
             return (
               <div key={col.id} className="sheet-lift relative min-w-0 p-2">
-                <Link href={`#`} className="group block no-underline">
+                <Link href={`/collections/${col.id}`} className="group block no-underline">
                   <div className="grid aspect-square grid-cols-2 grid-rows-2 gap-1 bg-paper-4">
                     {saved.slice(0, 4).map((p) => (
                       <img

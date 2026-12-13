@@ -20,14 +20,39 @@ export interface UserPrefs {
   weather: string;
 }
 
+export interface Address {
+  firstName: string;
+  lastName: string;
+  street: string;
+  city: string;
+  pincode: string;
+}
+
+export type PaymentMethod = 'upi' | 'card' | 'cod';
+
+export interface Order {
+  id: string;
+  placedAt: string;
+  // Copied at the time of purchase, so later catalog changes don't rewrite history.
+  items: { productId: string; name: string; brand: string; image: string; size: string; qty: number; price: number }[];
+  total: number;
+  paymentMethod: PaymentMethod;
+  address: Address;
+}
+
 export interface AppState {
   bag: BagItem[];
   wishlist: string[]; // product IDs
   collections: Collection[];
   prefs: UserPrefs;
+  coupon: string | null;
+  address: Address | null;
+  orders: Order[]; // newest first
 }
 
-const DEFAULT_STATE: AppState = {
+// A function, not a constant: the actions below edit these arrays in place, and
+// a shared default would carry one session's items into a reset.
+const defaultState = (): AppState => ({
   bag: [],
   wishlist: [],
   collections: [
@@ -38,8 +63,11 @@ const DEFAULT_STATE: AppState = {
     mood: 'confident',
     skinTone: 'medium',
     weather: 'sunny'
-  }
-};
+  },
+  coupon: null,
+  address: null,
+  orders: []
+});
 
 // Simple event emitter for syncing state across components
 type Listener = () => void;
@@ -57,16 +85,16 @@ const loadState = (): AppState => {
       // Merge with defaults so fields added in later builds (e.g. a new
       // AppState key) don't crash reads/writes against older persisted state.
       stateCache = {
-        ...DEFAULT_STATE,
+        ...defaultState(),
         ...parsed,
-        prefs: { ...DEFAULT_STATE.prefs, ...parsed?.prefs },
+        prefs: { ...defaultState().prefs, ...parsed?.prefs },
       };
       return stateCache;
     }
   } catch (e) {
     console.error('Failed to load state', e);
   }
-  stateCache = { ...DEFAULT_STATE };
+  stateCache = defaultState();
   return stateCache;
 };
 
@@ -119,10 +147,18 @@ export const useStore = () => {
     saveState({ ...current });
   }, []);
   
-  const clearBag = useCallback(() => {
+  const setCoupon = useCallback((coupon: string | null) => {
+    saveState({ ...loadState(), coupon });
+  }, []);
+
+  const saveAddress = useCallback((address: Address) => {
+    saveState({ ...loadState(), address });
+  }, []);
+
+  // One write, so an order is never saved with its bag still full.
+  const placeOrder = useCallback((order: Order) => {
     const current = loadState();
-    current.bag = [];
-    saveState({ ...current });
+    saveState({ ...current, orders: [order, ...current.orders], bag: [], coupon: null });
   }, []);
 
   const toggleWishlist = useCallback((productId: string) => {
@@ -172,7 +208,7 @@ export const useStore = () => {
   }, []);
 
   const resetState = useCallback(() => {
-    saveState({ ...DEFAULT_STATE });
+    saveState(defaultState());
   }, []);
 
   return {
@@ -180,7 +216,9 @@ export const useStore = () => {
     addToBag,
     updateBagItem,
     removeBagItem,
-    clearBag,
+    setCoupon,
+    saveAddress,
+    placeOrder,
     toggleWishlist,
     updatePrefs,
     toggleCollectionProduct,

@@ -1,7 +1,6 @@
 import { useStore } from '../hooks/use-store';
 import { useIdentity } from '../hooks/use-identity';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { Link } from 'wouter';
 
 export default function Profile() {
@@ -24,8 +23,9 @@ export default function Profile() {
           <h2 className="text-4xl">{identity?.username ?? 'FitCheck User'}</h2>
           <p className="mt-2 text-ink-3">This name is shown when you save looks, vote, and share.</p>
           <nav aria-label="Account" className="mt-5 flex flex-col">
-            {['Orders', 'Preferences', 'Saved cards', 'Log out'].map((label, i) => (
-              <button key={label} type="button" aria-current={i === 0 ? 'page' : undefined} className={cn('min-h-12 border-t border-rule-2 text-left text-lg hover:underline', i === 0 && 'font-medium')}>
+            <Link href="/orders" className="flex min-h-12 items-center border-t border-rule-2 text-lg no-underline hover:underline">Orders</Link>
+            {['Preferences', 'Saved cards', 'Log out'].map((label) => (
+              <button key={label} type="button" className="min-h-12 border-t border-rule-2 text-left text-lg hover:underline">
                 {label}
               </button>
             ))}
@@ -46,7 +46,7 @@ export default function Profile() {
           <section className="flex flex-wrap items-end justify-between gap-6 py-8">
             <div>
               <h2>Reset app data</h2>
-              <p className="mt-3 max-w-[52ch]">This clears what FitCheck has stored in this browser. Your bag, wishlist and collections will be lost.</p>
+              <p className="mt-3 max-w-[52ch]">This clears what FitCheck has stored in this browser. Your bag, wishlist, collections and order history will be lost.</p>
             </div>
             <Button onClick={handleReset} variant="destructive">Reset data</Button>
           </section>

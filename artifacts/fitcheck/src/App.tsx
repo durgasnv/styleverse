@@ -19,6 +19,9 @@ import Companion from './pages/companion';
 import Challenges from './pages/challenges';
 import ChallengeDetail from './pages/challenge-detail';
 import Collections from './pages/collections';
+import CollectionDetail from './pages/collection-detail';
+import Wishlist from './pages/wishlist';
+import Orders from './pages/orders';
 import MyLooks from './pages/my-looks';
 import Profile from './pages/profile';
 import VoteRoom from './pages/vote-room';
@@ -51,6 +54,9 @@ function Router() {
           <Route path="/challenges" component={Challenges} />
           <Route path="/challenges/:id" component={ChallengeDetail} />
           <Route path="/collections" component={Collections} />
+          <Route path="/collections/:id" component={CollectionDetail} />
+          <Route path="/wishlist" component={Wishlist} />
+          <Route path="/orders" component={Orders} />
           <Route path="/my-looks" component={MyLooks} />
           <Route path="/profile" component={Profile} />
           <Route path="/vote/:roomId" component={VoteRoom} />

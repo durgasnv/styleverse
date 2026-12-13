@@ -18,6 +18,7 @@ const MAIN = [
 ];
 
 const SAVED = [
+  { label: 'Wishlist', href: '/wishlist' },
   { label: 'My Looks', href: '/my-looks' },
   { label: 'Saved Collections', href: '/collections' },
 ];
@@ -115,7 +116,7 @@ export function Navbar() {
             <Link href="/profile" aria-label="Profile" className="hidden size-11 place-content-center hover:bg-paper-4 sm:grid">
               <User className="size-5" aria-hidden="true" />
             </Link>
-            <Link href="/my-looks" aria-label={`Wishlist, ${state.wishlist.length} saved`} className="relative grid size-11 place-content-center hover:bg-paper-4">
+            <Link href="/wishlist" aria-label={`Wishlist, ${state.wishlist.length} saved`} className="relative grid size-11 place-content-center hover:bg-paper-4">
               <Heart className="size-5" aria-hidden="true" />
               <Count n={state.wishlist.length} />
             </Link>
