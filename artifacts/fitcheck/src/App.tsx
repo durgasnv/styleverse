@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
-import { Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
+import { Link, Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
 
 import { Navbar } from './components/Navbar';
 import { BackButton } from './components/BackButton';
@@ -29,16 +29,15 @@ function Router() {
   const [location] = useLocation();
 
   return (
-    <div className="flex flex-col min-h-[100dvh] bg-background text-foreground">
+    <div className="board flex min-h-[100dvh] flex-col">
+      <a className="skip" href="#main">Skip to content</a>
       <Navbar />
       {location !== '/' && (
-        <div className="border-b bg-white">
-          <div className="container mx-auto px-4 py-2">
-            <BackButton />
-          </div>
+        <div className="container pt-2">
+          <BackButton />
         </div>
       )}
-      <main className="flex-1 w-full">
+      <main id="main" className="w-full flex-1">
         <Switch>
           <Route path="/" component={Home} />
           <Route path="/search" component={Search} />
@@ -58,16 +57,18 @@ function Router() {
           <Route component={NotFound} />
         </Switch>
       </main>
-      
-      {/* Simple Footer */}
-      <footer className="bg-[#FAFAFA] border-t py-8 mt-auto">
-        <div className="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4">
-          <div className="text-center md:text-left">
-            <span className="font-heading font-bold text-xl tracking-tight">FitCheck</span>
-            <p className="text-xs text-gray-500 mt-1">A Myntra-inspired fashion ecosystem.</p>
-          </div>
-          <div className="text-xs text-gray-500">
-            &copy; {new Date().getFullYear()} FitCheck Demo App. All rights reserved.
+
+      <footer className="toner">
+        <div className="container flex flex-col gap-8 py-12 md:flex-row md:items-end md:justify-between">
+          <p className="poster text-[clamp(4.5rem,13vw,11rem)]">FitCheck</p>
+          <div className="md:pb-4 md:text-right">
+            <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 md:justify-end">
+              <Link href="/canvas" className="link">Style Canvas</Link>
+              <Link href="/hubs" className="link">Hubs</Link>
+              <Link href="/challenges" className="link">Challenges</Link>
+              <Link href="/search" className="link">Shop</Link>
+            </nav>
+            <p className="mt-4 text-sm">&copy; {new Date().getFullYear()} FitCheck. All rights reserved.</p>
           </div>
         </div>
       </footer>

@@ -1,20 +1,16 @@
 # FitCheck
 
-Theme 3: **Fashion is Identity**.
-
-> **Become the Fashion Destination for the Next Generation**
-
-The challenge focuses on reimagining Myntra as more than an e-commerce platform — creating experiences where fashion is **discovered, expressed, shared, and personalized**, especially for **Gen Z** and **Gen Alpha** users, across three focus areas: Fashion as Self-Expression, the Creator Economy, and Building for Gen Alpha.
+FitCheck is a social fashion app for Gen Z. Build an outfit, try it on with AI, and let your friends vote fire, yes or nah in real time.
 
 ---
 
 ## Our Approach
 
-FitCheck transforms Myntra into a **social fashion ecosystem** where users don't just shop — they **discover trends, build outfits, see themselves in them with AI try-on, get group feedback in real time, and follow a personal AI style companion.**
+FitCheck is a **social fashion app** where you **discover trends, build outfits, see yourself in them with AI try-on, get group feedback in real time, and ask a personal AI style companion.**
 
-Rather than replacing the existing Myntra experience, FitCheck extends it with community-driven fashion discovery, real-time collaboration, and AI-assisted styling — backed by a real Node/MongoDB API, not mocked local state.
+It runs on a real Node/MongoDB API, not mocked local state.
 
-| Theme Requirement | Our Features |
+| Area | Features |
 |-------------------|--------------|
 | **Fashion as Self-Expression** | Style Canvas, AI Virtual Try-On, AI Style Companion |
 | **Creator Economy** | Style Hubs, Fashion Challenges, Real-Time Group Voting |
@@ -71,8 +67,8 @@ Without `OPENROUTER_API_KEY` set, the app still runs; only AI try-on generation 
 
 ---
 
-## Why We Chose This Theme
+## Why FitCheck
 
-Today's shopping journey usually ends after a purchase. Users discover fashion inspiration on platforms like Instagram and Pinterest, discuss outfits in WhatsApp groups, and finally purchase products on Myntra — fragmented across multiple platforms, with no way to see how a look actually suits them first.
+Today's shopping journey usually ends after a purchase. Users discover fashion inspiration on platforms like Instagram and Pinterest, discuss outfits in WhatsApp groups, and finally buy somewhere else, with everything spread across separate apps, with no way to see how a look actually suits them first.
 
-Our goal is to bring **fashion discovery, real AI-powered try-on, live group collaboration, and community engagement** directly into the Myntra ecosystem, making it a destination users return to even when they aren't actively shopping.
+Our goal is to bring **fashion discovery, real AI-powered try-on, live group collaboration, and community engagement** into one place that users return to even when they aren't actively shopping.

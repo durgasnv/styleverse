@@ -33,40 +33,34 @@ export function FindAlternativesModal({
           <DialogTitle>Better alternatives to {priciest.name}</DialogTitle>
         </DialogHeader>
 
-        <div className="flex items-center gap-3 bg-gray-50 border rounded-lg p-3 mb-2">
-          <img src={priciest.images[0]} alt={priciest.name} className="w-14 h-14 rounded-md object-cover bg-white shrink-0" />
-          <div className="flex-1 min-w-0">
-            <p className="text-[10px] font-extrabold uppercase text-gray-400">{priciest.brand}</p>
-            <p className="text-sm font-semibold text-[#282C3F] truncate">{priciest.name}</p>
+        <div className="flex items-center gap-4 border-y border-rule-2 py-3">
+          <img src={priciest.images[0]} alt="" width="56" height="75" className="aspect-[3/4] w-14 shrink-0 object-cover" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-medium">{priciest.name}</p>
+            <p className="text-sm text-ink-3">{priciest.brand}</p>
           </div>
-          <p className="text-sm font-extrabold text-[#282C3F] shrink-0">₹{priciest.price.toLocaleString('en-IN')}</p>
+          <p className="num shrink-0 text-lg font-medium">₹{priciest.price.toLocaleString('en-IN')}</p>
         </div>
 
         {alternatives.length === 0 ? (
-          <p className="text-sm text-gray-500 py-6 text-center">
-            No cheaper alternatives found in {priciest.subcategory} right now.
-          </p>
+          <p className="py-4">No cheaper alternatives found in {priciest.subcategory} right now.</p>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-96 overflow-y-auto py-1">
+          <div className="grid max-h-[28rem] grid-cols-2 gap-x-4 gap-y-6 overflow-y-auto p-1 sm:grid-cols-3">
             {alternatives.map((alt) => (
-              <div key={alt.id} className="border rounded-lg p-2 flex flex-col gap-1.5">
-                <Link href={`/product/${alt.id}`} className="flex flex-col gap-1.5">
-                  <img src={alt.images[0]} alt={alt.name} className="w-full aspect-square object-cover rounded bg-gray-100" />
-                  <p className="text-[10px] font-extrabold uppercase text-gray-400 truncate">{alt.brand}</p>
-                  <p className="text-xs font-semibold text-[#282C3F] truncate">{alt.name}</p>
+              <div key={alt.id} className="flex min-w-0 flex-col">
+                <Link href={`/product/${alt.id}`} className="no-underline hover:underline">
+                  <img src={alt.images[0]} alt="" width="200" height="200" className="aspect-square w-full bg-paper-4 object-cover" />
+                  <p className="mt-2 truncate font-medium">{alt.name}</p>
                 </Link>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-extrabold text-[#282C3F]">₹{alt.price.toLocaleString('en-IN')}</span>
-                  <span className="flex items-center gap-0.5 text-gray-500">
-                    <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" /> {alt.rating}
+                <p className="truncate text-sm text-ink-3">{alt.brand}</p>
+                <div className="num mt-1 flex items-center justify-between">
+                  <span className="font-medium">₹{alt.price.toLocaleString('en-IN')}</span>
+                  <span className="flex items-center gap-1 text-sm text-ink-3">
+                    <Star className="size-3 fill-current" aria-hidden="true" /> {alt.rating}
                   </span>
                 </div>
-                <Button
-                  size="sm"
-                  className="w-full h-7 text-xs bg-green-600 hover:bg-green-700 text-white mt-1"
-                  onClick={() => onSwap(priciest.id, alt)}
-                >
-                  Swap In
+                <Button variant="outline" size="sm" className="mt-2" aria-label={`Swap in ${alt.name}`} onClick={() => onSwap(priciest.id, alt)}>
+                  Swap in
                 </Button>
               </div>
             ))}

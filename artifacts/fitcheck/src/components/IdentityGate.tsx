@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useIdentity, identify } from '../hooks/use-identity';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Sparkles } from 'lucide-react';
 
 export function IdentityGate() {
   const identity = useIdentity();
@@ -27,30 +26,25 @@ export function IdentityGate() {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl shadow-lg max-w-sm w-full p-8 text-center">
-        <div className="w-14 h-14 rounded-full bg-gradient-to-br from-purple-600 to-indigo-600 flex items-center justify-center mx-auto mb-4">
-          <Sparkles className="h-6 w-6 text-white" />
-        </div>
-        <h2 className="font-heading font-black text-xl text-[#282C3F] mb-2">Welcome to FitCheck</h2>
-        <p className="text-sm text-gray-500 mb-6">
-          Pick a display name — it's how you'll show up when you save looks, vote, and share.
-        </p>
-        <form onSubmit={handleSubmit} className="space-y-3">
+    <div className="fixed inset-0 z-(--z-toast) grid place-items-center overflow-y-auto bg-scrim p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="gate-title" className="sheet-lift w-full max-w-md -rotate-[0.5deg] p-6 sm:p-9">
+        <h2 id="gate-title" className="text-[3.5rem]">Who’s judging?</h2>
+        <p className="mt-3">Welcome to FitCheck. Pick the name people see when you save looks, vote, and share.</p>
+        <form onSubmit={handleSubmit} className="mt-6">
+          <label htmlFor="display-name" className="font-medium">Display name</label>
           <Input
+            id="display-name"
             autoFocus
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             placeholder="e.g. priya_styles"
+            autoComplete="nickname"
             maxLength={40}
+            className="mt-2"
           />
-          {error && <p className="text-xs text-red-500">{error}</p>}
-          <Button
-            type="submit"
-            disabled={submitting || !username.trim()}
-            className="w-full bg-[#FF3F6C] hover:bg-[#d93059] text-white"
-          >
-            {submitting ? 'Continuing...' : 'Continue'}
+          {error && <p role="alert" className="mt-2 font-medium text-error">{error}</p>}
+          <Button type="submit" size="lg" disabled={submitting || !username.trim()} className="mt-4 w-full">
+            {submitting ? 'Continuing…' : 'Continue'}
           </Button>
         </form>
       </div>

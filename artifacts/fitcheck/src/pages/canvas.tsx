@@ -8,23 +8,8 @@ import { subcategoryToRegion } from '../lib/garment-region';
 import { PRESET_MODELS } from '../data/preset-models';
 import { fileToResizedDataUrl } from '../lib/image-utils';
 import { Button } from '@/components/ui/button';
-import {
-  Trash2,
-  CheckCircle,
-  Wand2,
-  Search,
-  SlidersHorizontal,
-  ShoppingBag,
-  Share2,
-  Sparkles,
-  Upload,
-  Download,
-  RotateCcw,
-  ChevronsLeftRight,
-  ChevronLeft,
-  ChevronRight,
-  Maximize2,
-} from 'lucide-react';
+import { X, ChevronsLeftRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Spinner } from '@/components/ui/spinner';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
@@ -249,7 +234,7 @@ export default function Canvas() {
     try {
       await saveLook.mutateAsync({ name: lookName, productIds: uniqueProductIds });
       toast({
-        title: "Look Saved!",
+        title: "Look saved",
         description: "You can find this in My Looks.",
         action: <Button variant="outline" size="sm" onClick={() => setLocation('/my-looks')}>View</Button>
       });
@@ -303,9 +288,9 @@ export default function Canvas() {
     });
 
     toast({
-      title: "Added to Bag",
+      title: "Added to bag",
       description: `${uniqueProducts.length} items added to your bag.`,
-      action: <Button variant="outline" size="sm" onClick={() => setLocation('/bag')}>View Bag</Button>
+      action: <Button variant="outline" size="sm" onClick={() => setLocation('/bag')}>View bag</Button>
     });
   };
 
@@ -378,147 +363,91 @@ export default function Canvas() {
     : -1;
   const [showAllResults, setShowAllResults] = useState(false);
 
+  const chips = (options: string[], active: string, onSelect: (value: string) => void, label: string) => (
+    <div className="hide-scrollbar flex gap-2 overflow-x-auto" role="group" aria-label={label}>
+      {options.map((option) => (
+        <button key={option} type="button" aria-pressed={active === option} className="chip shrink-0" onClick={() => onSelect(option)}>
+          {option}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
-    <div className="flex flex-col h-[calc(100vh-64px)] overflow-hidden">
-      {/* Top Toolbar */}
-      <div className="bg-white border-b px-4 py-3 flex items-center justify-between gap-3 z-10 shrink-0">
-        <h1 className="font-heading font-black text-xl flex items-center gap-2 text-[#282C3F] shrink-0">
-          Style Canvas
-        </h1>
-        <div className="flex items-center gap-2 flex-nowrap overflow-x-auto no-scrollbar hide-scrollbar">
-          <Button variant="outline" size="sm" onClick={() => setItems([])} disabled={items.length === 0} className="shrink-0 hidden sm:flex">
-            Clear
+    <div className="container pb-(--space-xl)">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 pb-5">
+        <h1 className="page-head">Style Canvas</h1>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button variant="link" size="sm" className="px-2" onClick={() => setItems([])} disabled={items.length === 0}>Clear</Button>
+          <Button variant="outline" size="sm" onClick={addAllToBag} disabled={items.length === 0}>Shop all</Button>
+          <Button variant="outline" size="sm" onClick={handleSaveLook} disabled={items.length === 0 || saveLook.isPending}>
+            {saveLook.isPending ? 'Saving…' : 'Save look'}
           </Button>
-          <Button variant="outline" size="sm" onClick={addAllToBag} disabled={items.length === 0} className="shrink-0 border-gray-300 hidden md:flex">
-            <ShoppingBag className="w-4 h-4 mr-2" /> Shop All
-          </Button>
-          <Button variant="outline" size="sm" onClick={handleSaveLook} disabled={items.length === 0 || saveLook.isPending} className="shrink-0 border-[#FF3F6C] text-[#FF3F6C] hover:bg-pink-50">
-            <CheckCircle className="w-4 h-4 mr-2" /> {saveLook.isPending ? 'Saving...' : 'Save Look'}
-          </Button>
-          <Button variant="outline" size="sm" onClick={shareForVoting} disabled={items.length === 0 || isSharing} className="shrink-0 border-indigo-200 text-indigo-600 hidden sm:flex">
-            <Share2 className="w-4 h-4 mr-2" /> {isSharing ? 'Sharing...' : 'Share for Voting'}
-          </Button>
-          <Button size="sm" onClick={checkWithCompanion} disabled={items.length === 0} className="shrink-0 bg-gradient-to-r from-purple-600 to-indigo-600 text-white border-none">
-            <Wand2 className="w-4 h-4 mr-2" /> Ask Companion
+          <Button variant="outline" size="sm" onClick={checkWithCompanion} disabled={items.length === 0}>Ask Companion</Button>
+          <Button variant={mode === 'canvas' ? 'secondary' : 'outline'} size="sm" onClick={shareForVoting} disabled={items.length === 0 || isSharing}>
+            {isSharing ? 'Sharing…' : 'Share for voting'}
           </Button>
           {mode === 'tryon' && baseImage && (
             <>
-              <Button variant="outline" size="sm" onClick={resetBaseImage} className="shrink-0">
-                <RotateCcw className="w-4 h-4 mr-2" /> Change Model
-              </Button>
-              {resultImage && (
-                <Button variant="outline" size="sm" onClick={handleDownloadTryOn} className="shrink-0">
-                  <Download className="w-4 h-4 mr-2" /> Download
-                </Button>
-              )}
-              <Button
-                size="sm"
-                className="shrink-0 bg-[#FF3F6C] hover:bg-[#e0305a] text-white"
-                onClick={handleGenerateTryOn}
-                disabled={uniqueProducts.length === 0 || isGenerating}
-              >
-                <Sparkles className="w-4 h-4 mr-2" />
-                {isGenerating ? 'Generating…' : resultImage ? 'Regenerate' : 'Generate AI Try-On'}
+              <Button variant="outline" size="sm" onClick={resetBaseImage}>Change model</Button>
+              {resultImage && <Button variant="outline" size="sm" onClick={handleDownloadTryOn}>Download</Button>}
+              <Button size="sm" onClick={handleGenerateTryOn} disabled={uniqueProducts.length === 0 || isGenerating}>
+                {isGenerating ? 'Generating…' : resultImage ? 'Regenerate' : 'Generate AI try-on'}
               </Button>
             </>
           )}
           {mode === 'canvas' && (
-            <Button
-              size="sm"
-              onClick={() => setLocation('/canvas?tryon=1')}
-              disabled={items.length === 0}
-              className="shrink-0 bg-[#FF3F6C] hover:bg-[#e0305a] text-white"
-            >
-              <Sparkles className="w-4 h-4 mr-2" /> Try On
-            </Button>
+            <Button size="sm" onClick={() => setLocation('/canvas?tryon=1')} disabled={items.length === 0}>Try on</Button>
           )}
         </div>
       </div>
 
-      <div className="flex flex-1 overflow-hidden relative">
-        {/* Left Catalog Panel — narrower in try-on mode so the result image gets more room */}
-        <div className={`${mode === 'tryon' ? 'w-1/4 md:w-56' : 'w-1/3 md:w-80'} border-r bg-gray-50 flex flex-col shrink-0 transition-[width]`}>
-          <div className="p-3 border-b bg-white space-y-3 shrink-0">
-            <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              <Input
-                placeholder="Search products..."
-                className="pl-9 bg-gray-100 border-transparent text-sm h-9"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-              />
-            </div>
-            <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar hide-scrollbar">
-              {categories.map(cat => (
-                <button
-                  key={cat}
-                  className={`whitespace-nowrap px-3 py-1 rounded-full text-xs font-bold transition-colors ${activeCategory === cat ? 'bg-[#282C3F] text-white' : 'bg-white border text-gray-600 hover:border-gray-400'}`}
-                  onClick={() => handleSelectCategory(cat)}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-            {subcategories.length > 0 && (
-              <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar hide-scrollbar">
-                {subcategories.map(subcat => (
-                  <button
-                    key={subcat}
-                    className={`whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors ${activeSubcategory === subcat ? 'border-[#FF3F6C] text-[#FF3F6C] bg-pink-50' : 'border-gray-200 text-gray-500 hover:border-gray-400'}`}
-                    onClick={() => setActiveSubcategory(subcat)}
-                  >
-                    {subcat}
-                  </button>
-                ))}
-              </div>
-            )}
+      <div className="flex flex-col-reverse gap-4 lg:h-[calc(100dvh-13.5rem)] lg:min-h-[34rem] lg:flex-row">
+        {/* Catalog. A sideways rail on phones, a column beside the board from lg. */}
+        <div className={`sheet flex min-h-0 shrink-0 flex-col ${mode === 'tryon' ? 'lg:w-64' : 'lg:w-[22rem]'}`}>
+          <div className="shrink-0 space-y-3 border-b border-rule-2 p-4">
+            <label htmlFor="canvas-search" className="visually-hidden">Search products</label>
+            <Input id="canvas-search" placeholder="Search products" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+            {chips(categories, activeCategory, handleSelectCategory, 'Category')}
+            {subcategories.length > 0 && chips(subcategories, activeSubcategory, setActiveSubcategory, 'Type')}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-3 grid grid-cols-2 gap-2 content-start">
-            {filteredProducts.map(product => (
+          <div className="grid min-h-0 flex-1 auto-cols-[8.5rem] grid-flow-col content-start gap-3 overflow-auto p-4 lg:auto-cols-auto lg:grid-flow-row lg:grid-cols-2">
+            {filteredProducts.map((product) => (
               <div
                 key={product.id}
                 draggable
                 onDragStart={(e) => handleDragStartCatalog(e, product)}
-                className="bg-white rounded border border-transparent hover:border-[#FF3F6C] p-1 group aspect-[3/4] flex flex-col cursor-grab active:cursor-grabbing"
+                className="min-w-0 cursor-grab outline-offset-4 hover:outline-2 hover:outline-ink active:cursor-grabbing"
               >
-                <div className="flex-1 bg-gray-100 rounded-sm overflow-hidden pointer-events-none">
-                  <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover" draggable={false} />
-                </div>
-                <div className="p-1 mt-1 shrink-0 pointer-events-none">
-                  <div className="text-[10px] font-bold truncate text-[#282C3F]">{product.brand}</div>
-                  <div className="text-[10px] text-gray-500 truncate">{product.name}</div>
-                  <div className="text-[10px] font-mono text-gray-500">₹{product.price}</div>
-                </div>
+                <img src={product.images[0]} alt={product.name} width="150" height="200" loading="lazy" className="pointer-events-none aspect-[3/4] w-full bg-paper-4 object-cover" draggable={false} />
+                <p className="pointer-events-none mt-1.5 truncate text-sm leading-snug font-medium">{product.name}</p>
+                <p className="num pointer-events-none flex justify-between gap-2 text-sm text-ink-3"><span className="truncate">{product.brand}</span><span>₹{product.price}</span></p>
               </div>
             ))}
           </div>
         </div>
 
         {mode === 'canvas' ? (
-          /* Right Canvas Area */
           <div
-            className="flex-1 bg-[#FAFAFA] relative overflow-hidden bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:20px_20px]"
+            className="relative min-h-[26rem] min-w-0 flex-1 overflow-hidden border-2 border-ink bg-paper-2"
             ref={canvasRef}
             onDragOver={handleDragOver}
             onDrop={handleDrop}
           >
             {items.length === 0 && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400 pointer-events-none">
-                <div className="w-32 h-32 border-2 border-dashed border-gray-300 rounded-xl flex items-center justify-center mb-4 bg-white/50">
-                  <SlidersHorizontal className="w-10 h-10 text-gray-300" />
-                </div>
-                <p className="font-bold text-[#282C3F] mb-1">Your canvas is empty</p>
-                <p className="text-sm">Drag and drop items from the catalog here to build an outfit.</p>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
+                <p className="poster text-[clamp(3rem,7vw,7rem)]">Drop a fit here</p>
+                <p className="mt-3 text-lg">Drag pieces from the catalog onto the board.</p>
               </div>
             )}
 
-            {items.map(item => (
+            {items.map((item) => (
               <div
                 key={item.id}
                 draggable
                 onDragStart={(e) => handleDragStartCanvas(e, item.id)}
-                className="absolute cursor-move group touch-none"
+                className="absolute cursor-move touch-none"
                 style={{
                   left: item.x,
                   top: item.y,
@@ -526,66 +455,54 @@ export default function Canvas() {
                   width: 120, // fixed display width on canvas
                 }}
               >
-                <div className="relative rounded-md shadow-sm border border-transparent hover:border-[#FF3F6C] hover:shadow-lg transition-shadow bg-white overflow-hidden">
-                  <img
-                    src={item.product.images[0]}
-                    alt=""
-                    className="w-full aspect-[3/4] object-cover pointer-events-none"
-                    draggable={false}
-                  />
-
-                  <button
-                    onClick={(e) => removeItem(item.id, e)}
-                    className="absolute -top-2 -right-2 bg-white rounded-full p-1 shadow-md border opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-500 transition-opacity z-10"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
+                <div className="bg-paper-3 p-1.5 shadow-sheet">
+                  <img src={item.product.images[0]} alt={item.product.name} width="120" height="160" className="pointer-events-none aspect-[3/4] w-full object-cover" draggable={false} />
                 </div>
+                <button
+                  type="button"
+                  aria-label={`Remove ${item.product.name}`}
+                  onClick={(e) => removeItem(item.id, e)}
+                  className="absolute top-0 right-0 grid size-8 place-content-center bg-paper-3 hover:bg-ink hover:text-paper-3"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
               </div>
             ))}
           </div>
         ) : (
-          /* Try On stage — replaces the canvas area while active */
+          /* Try On stage: replaces the canvas area while active */
           <div
-            className="flex-1 bg-[#FAFAFA] relative overflow-hidden flex flex-col"
+            className="sheet relative flex min-h-[32rem] min-w-0 flex-1 flex-col overflow-hidden"
             onDragOver={handleDragOver}
             onDrop={handleDropOnTryOnStage}
           >
             {!baseImage ? (
-              <div className="flex-1 overflow-y-auto p-6 flex flex-col items-center justify-center text-center">
-                <h2 className="font-heading font-black text-lg text-[#282C3F] mb-2">Choose a model</h2>
-                <p className="text-gray-500 text-sm mb-6">Pick a model to preview your outfit on, or upload your own photo.</p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-6 max-w-xl mx-auto">
-                  {PRESET_MODELS.map(model => (
-                    <button
-                      key={model.id}
-                      onClick={() => selectPresetModel(model.id, model.image)}
-                      className="aspect-[3/4] rounded-lg overflow-hidden border-2 border-transparent hover:border-[#FF3F6C] transition-colors bg-gray-100"
-                    >
-                      <img src={model.image} alt={model.alt} className="w-full h-full object-cover" />
+              <div className="flex-1 overflow-y-auto p-5 sm:p-8">
+                <h2>Choose a model</h2>
+                <p className="mt-2">Pick a model to preview your outfit on, or upload your own photo.</p>
+                <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
+                  {PRESET_MODELS.map((model) => (
+                    <button key={model.id} type="button" onClick={() => selectPresetModel(model.id, model.image)} className="outline-offset-4 hover:outline-2 hover:outline-ink">
+                      <img src={model.image} alt={model.alt} width="300" height="400" className="aspect-[3/4] w-full object-cover" />
                     </button>
                   ))}
                 </div>
-                <input ref={tryOnFileInputRef} type="file" accept="image/*" className="hidden" onChange={handleTryOnFileChange} />
-                <Button variant="outline" onClick={() => tryOnFileInputRef.current?.click()}>
-                  <Upload className="w-4 h-4 mr-2" /> Upload your own photo
-                </Button>
+                <input ref={tryOnFileInputRef} type="file" accept="image/*" className="hidden" aria-label="Your photo" onChange={handleTryOnFileChange} />
+                <Button variant="outline" className="mt-7" onClick={() => tryOnFileInputRef.current?.click()}>Upload your own photo</Button>
               </div>
             ) : (
               <>
                 {generateError && (
-                  <div className="bg-red-50 border-b border-red-200 text-red-600 text-sm px-4 py-2 flex items-center justify-between shrink-0">
+                  <div role="alert" className="flex shrink-0 items-center justify-between gap-4 bg-error px-4 py-2 text-paper-3">
                     <span>{generateError}</span>
-                    <button onClick={handleGenerateTryOn} className="font-bold underline shrink-0 ml-3">
-                      Retry
-                    </button>
+                    <button type="button" onClick={handleGenerateTryOn} className="link min-h-10 shrink-0 font-medium">Retry</button>
                   </div>
                 )}
 
-                <div className="flex-1 relative overflow-hidden flex items-center justify-center p-2">
+                <div className="relative flex min-h-[24rem] flex-1 items-center justify-center overflow-hidden bg-paper-4 p-3 lg:min-h-0">
                   <div
                     ref={compareContainerRef}
-                    className="relative h-full max-h-full max-w-full bg-white shadow-sm select-none"
+                    className="relative h-[24rem] max-w-full select-none lg:h-full"
                     style={{ aspectRatio: tryOnImgAspect ?? 3 / 4 }}
                   >
                     {resultImage ? (
@@ -594,89 +511,67 @@ export default function Canvas() {
                           ref={tryOnImgRef}
                           src={resultImage}
                           alt="AI-generated try-on result"
-                          className="absolute inset-0 w-full h-full object-contain"
+                          className="absolute inset-0 h-full w-full object-contain"
                           onLoad={handleTryOnImageLoad}
                         />
-                        <div
-                          className="absolute inset-0 overflow-hidden"
-                          style={{ clipPath: `inset(0 ${100 - comparePos}% 0 0)` }}
-                        >
-                          <img
-                            src={baseImage.src}
-                            alt="Original photo"
-                            className="absolute inset-0 w-full h-full object-contain"
-                          />
+                        <div className="absolute inset-0 overflow-hidden" style={{ clipPath: `inset(0 ${100 - comparePos}% 0 0)` }}>
+                          <img src={baseImage.src} alt="Original photo" className="absolute inset-0 h-full w-full object-contain" />
                         </div>
                         <div
                           onPointerDown={handleComparePointerDown}
                           onPointerMove={handleComparePointerMove}
-                          className="absolute inset-y-0 w-6 -ml-3 flex items-center justify-center cursor-ew-resize touch-none z-10"
+                          className="absolute inset-y-0 z-10 -ml-5 flex w-10 cursor-ew-resize touch-none items-center justify-center"
                           style={{ left: `${comparePos}%` }}
                         >
-                          <div className="absolute inset-y-0 w-0.5 bg-white shadow" />
-                          <div className="w-9 h-9 rounded-full bg-white shadow-md flex items-center justify-center">
-                            <ChevronsLeftRight className="w-4 h-4 text-[#282C3F]" />
+                          <div className="absolute inset-y-0 w-0.5 bg-ink" />
+                          <div className="relative grid size-10 place-content-center bg-ink text-paper-3">
+                            <ChevronsLeftRight className="size-4" aria-hidden="true" />
                           </div>
                         </div>
-                        <span className="absolute top-2 left-2 text-[10px] font-bold uppercase tracking-wide bg-black/60 text-white px-2 py-0.5 rounded">
-                          Before
-                        </span>
-                        <span className="absolute top-2 right-2 text-[10px] font-bold uppercase tracking-wide bg-black/60 text-white px-2 py-0.5 rounded">
-                          After
-                        </span>
+                        <span className="absolute top-2 left-2 bg-ink px-2 py-0.5 text-sm text-paper-3">Before</span>
+                        <span className="absolute top-2 right-2 bg-ink px-2 py-0.5 text-sm text-paper-3">After</span>
                       </>
                     ) : (
                       <img
                         ref={tryOnImgRef}
                         src={baseImage.src}
-                        alt=""
-                        className="w-full h-full object-contain"
+                        alt="The model your outfit goes on"
+                        className="h-full w-full object-contain"
                         crossOrigin="anonymous"
                         onLoad={handleTryOnImageLoad}
                       />
                     )}
 
                     {isGenerating && (
-                      <div className="absolute inset-0 bg-white/70 flex flex-col items-center justify-center gap-2 z-20">
-                        <Sparkles className="w-6 h-6 text-[#FF3F6C] animate-pulse" />
-                        <p className="text-sm font-bold text-[#282C3F]">Generating your AI try-on…</p>
+                      <div role="status" className="absolute inset-x-0 bottom-0 z-20 flex items-center gap-3 bg-ink px-4 py-3 text-paper-3">
+                        <Spinner aria-hidden="true" />
+                        <span className="font-medium">Generating your AI try-on…</span>
                       </div>
                     )}
                   </div>
                 </div>
 
-                {/* Capped so these panels can never crowd out the result image above —
-                    the image area keeps at least ~65% of the stage height regardless
-                    of how much fit-note/history/tray content stacks up. */}
-                <div className="shrink-0 max-h-[26vh] overflow-y-auto">
+                {/* Capped so these panels can never crowd out the result image above. */}
+                <div className="max-h-[26dvh] shrink-0 overflow-y-auto">
                   {!isGenerating && resultImage && fitNote && (
-                    <div className="border-t bg-pink-50 px-4 py-3">
-                      <p className="text-xs font-bold text-[#FF3F6C] uppercase tracking-wide mb-1">AI Fit Note</p>
-                      <p className="text-sm text-[#282C3F]">{fitNote}</p>
-                      <button
-                        onClick={checkWithCompanion}
-                        className="text-xs font-bold text-indigo-600 hover:underline mt-2 inline-flex items-center gap-1"
-                      >
-                        <Wand2 className="w-3 h-3" /> Ask the Style Companion for more advice
+                    <div className="border-t border-rule-2 px-5 py-3">
+                      <p className="font-medium">AI fit note</p>
+                      <p className="mt-1">{fitNote}</p>
+                      <button type="button" onClick={checkWithCompanion} className="link min-h-10 font-medium">
+                        Ask the Style Companion for more advice
                       </button>
                     </div>
                   )}
 
                   {recentResults.length > 0 && (
-                    <div className="border-t bg-white px-4 py-3">
-                      <div className="flex items-center justify-between mb-2">
-                        <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Recently tried on</p>
+                    <div className="border-t border-rule-2 px-5 py-3">
+                      <div className="flex items-center justify-between">
+                        <p className="font-medium">Recently tried on</p>
                         {recentResults.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => setShowAllResults(true)}
-                            className="text-xs font-bold text-[#FF3F6C] hover:underline"
-                          >
-                            View all
-                          </button>
+                          <button type="button" onClick={() => setShowAllResults(true)} className="link min-h-10 font-medium">View all</button>
                         )}
                       </div>
-                      <div className="flex gap-2">
+                      <div className="mt-1 flex gap-2">
                         {recentResults.map((r) => (
                           <button
                             key={r.timestamp}
@@ -686,18 +581,14 @@ export default function Canvas() {
                               setLightboxResult(r);
                             }}
                             title="View this look"
-                            className="relative flex-1 max-w-16 aspect-[2/3] rounded border bg-gray-100 overflow-hidden block group"
+                            className="block aspect-[2/3] max-w-16 flex-1 outline-offset-2 hover:outline-2 hover:outline-ink"
                           >
-                            <img src={r.image} alt="Past try-on result" className="w-full h-full object-cover" />
-                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
-                              <Maximize2 className="w-4 h-4 text-white opacity-0 group-hover:opacity-100" />
-                            </div>
+                            <img src={r.image} alt="Past try-on result" className="h-full w-full object-cover" />
                           </button>
                         ))}
                       </div>
                     </div>
                   )}
-
                 </div>
               </>
             )}
@@ -705,56 +596,44 @@ export default function Canvas() {
         )}
 
         {mode === 'tryon' && baseImage && (
-          /* Selected garments rail — also a drop target so dragging a new
+          /* Selected garments rail: also a drop target, so dragging a new
              item here adds it to the outfit without leaving try-on mode. */
-          <div
-            className="w-1/4 md:w-56 border-l bg-gray-50 flex flex-col shrink-0 overflow-y-auto"
-            onDragOver={handleDragOver}
-            onDrop={handleDropOnTryOnStage}
-          >
-            <p className="text-xs font-bold text-gray-500 uppercase tracking-wide px-3 pt-3 pb-2">
-              Selected items {uniqueProducts.length > 0 && `(${uniqueProducts.length})`}
-              {uniqueProducts.length > MAX_TRYON_GARMENTS && ` — only first ${MAX_TRYON_GARMENTS} used`}
+          <div className="sheet flex shrink-0 flex-col overflow-y-auto p-4 lg:w-64" onDragOver={handleDragOver} onDrop={handleDropOnTryOnStage}>
+            <p className="num font-medium">
+              Selected items{uniqueProducts.length > 0 && ` (${uniqueProducts.length})`}
+              {uniqueProducts.length > MAX_TRYON_GARMENTS && `, only the first ${MAX_TRYON_GARMENTS} are used`}
             </p>
             {uniqueProducts.length === 0 ? (
-              <p className="text-sm text-gray-400 px-3">Drag items here to try them on.</p>
+              <p className="mt-2 text-ink-3">Drag items here to try them on.</p>
             ) : (
-              <div className="flex flex-col gap-2 px-3 pb-3">
-                {uniqueProducts.map(product => (
-                  <div key={product.id} className="relative flex items-center gap-2 group bg-white rounded border p-1.5">
-                    <div className="w-12 h-16 shrink-0 rounded border bg-gray-100 overflow-hidden">
-                      <img
-                        src={product.images[0]}
-                        alt={product.name}
-                        className="w-full h-full object-cover"
-                        draggable={false}
-                      />
-                    </div>
+              <ul className="mt-2">
+                {uniqueProducts.map((product) => (
+                  <li key={product.id} className="flex items-center gap-3 border-t border-rule-2 py-2">
+                    <img src={product.images[0]} alt="" width="48" height="64" className="h-16 w-12 shrink-0 object-cover" draggable={false} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-bold text-[#282C3F] truncate">{product.brand}</p>
-                      <p className="text-[11px] text-gray-500 truncate">{product.name}</p>
+                      <p className="truncate text-sm font-medium">{product.name}</p>
+                      <p className="truncate text-sm text-ink-3">{product.brand}</p>
                     </div>
                     <button
-                      onClick={() => setItems(prev => prev.filter(i => i.product.id !== product.id))}
-                      className="shrink-0 bg-white rounded-full p-1 shadow-sm border text-gray-400 hover:text-red-500 transition-colors"
+                      type="button"
+                      aria-label={`Remove ${product.name}`}
+                      onClick={() => setItems((prev) => prev.filter((i) => i.product.id !== product.id))}
+                      className="grid size-9 shrink-0 place-content-center hover:bg-paper-4"
                     >
-                      <Trash2 className="w-3 h-3" />
+                      <X className="size-4" aria-hidden="true" />
                     </button>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </div>
         )}
       </div>
 
       <Dialog open={showAllResults} onOpenChange={setShowAllResults}>
-        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-3xl">
           <DialogTitle>All your try-ons</DialogTitle>
-          <div
-            className="grid gap-3 pt-1"
-            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}
-          >
+          <div className="grid grid-cols-2 gap-4 p-1 sm:grid-cols-3">
             {recentResults.map((r) => (
               <button
                 key={r.timestamp}
@@ -765,12 +644,9 @@ export default function Canvas() {
                   setLightboxResult(r);
                 }}
                 title="View this look"
-                className="relative aspect-[2/3] rounded border bg-gray-100 overflow-hidden block group"
+                className="block aspect-[2/3] min-w-0 outline-offset-2 hover:outline-2 hover:outline-ink"
               >
-                <img src={r.image} alt="Past try-on result" className="w-full h-full object-cover" />
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
-                  <Maximize2 className="w-5 h-5 text-white opacity-0 group-hover:opacity-100" />
-                </div>
+                <img src={r.image} alt="Past try-on result" className="h-full w-full object-cover" />
               </button>
             ))}
           </div>
@@ -778,60 +654,49 @@ export default function Canvas() {
       </Dialog>
 
       <Dialog open={!!lightboxResult} onOpenChange={(open) => !open && setLightboxResult(null)}>
-        <DialogContent className="max-w-2xl p-2 bg-black/95 border-none">
+        <DialogContent className="max-w-2xl p-5">
           {lightboxResult && (
-            <div className="flex flex-col items-center gap-3">
-              <DialogTitle className="sr-only">Try-on result, full size</DialogTitle>
-              <div className="relative w-full flex items-center justify-center">
+            <div className="flex flex-col items-center gap-4">
+              <DialogTitle className="visually-hidden">Try-on result, full size</DialogTitle>
+              <div className="relative flex w-full items-center justify-center">
                 {lightboxIndex > 0 && (
                   <button
                     type="button"
                     onClick={() => setLightboxResult(recentResults[lightboxIndex - 1])}
                     title="Previous try-on"
-                    className="absolute left-1 top-1/2 -translate-y-1/2 z-10 bg-black/50 hover:bg-black/70 text-white rounded-full p-1.5"
+                    aria-label="Previous try-on"
+                    className="absolute top-1/2 left-0 z-10 grid size-11 -translate-y-1/2 place-content-center bg-ink text-paper-3"
                   >
-                    <ChevronLeft className="w-5 h-5" />
+                    <ChevronLeft className="size-5" aria-hidden="true" />
                   </button>
                 )}
-                <img
-                  src={lightboxResult.image}
-                  alt="Past try-on result, full size"
-                  className="max-h-[75vh] w-auto rounded object-contain"
-                />
+                <img src={lightboxResult.image} alt="Past try-on result, full size" className="max-h-[66dvh] w-auto object-contain" />
                 {lightboxIndex >= 0 && lightboxIndex < recentResults.length - 1 && (
                   <button
                     type="button"
                     onClick={() => setLightboxResult(recentResults[lightboxIndex + 1])}
                     title="Next try-on"
-                    className="absolute right-1 top-1/2 -translate-y-1/2 z-10 bg-black/50 hover:bg-black/70 text-white rounded-full p-1.5"
+                    aria-label="Next try-on"
+                    className="absolute top-1/2 right-0 z-10 grid size-11 -translate-y-1/2 place-content-center bg-ink text-paper-3"
                   >
-                    <ChevronRight className="w-5 h-5" />
+                    <ChevronRight className="size-5" aria-hidden="true" />
                   </button>
                 )}
               </div>
-              {lightboxResult.fitNote && (
-                <p className="text-sm text-white/90 text-center max-w-md px-2">{lightboxResult.fitNote}</p>
-              )}
-              <div className="flex gap-2">
+              {lightboxResult.fitNote && <p className="max-w-[52ch]">{lightboxResult.fitNote}</p>}
+              <div className="flex gap-3">
                 {lightboxFromGallery && (
                   <Button
-                    size="sm"
-                    className="w-32 justify-center bg-white text-[#282C3F] hover:bg-gray-200"
+                    variant="outline"
                     onClick={() => {
                       setLightboxResult(null);
                       setShowAllResults(true);
                     }}
                   >
-                    <ChevronLeft className="w-4 h-4 mr-2" /> Back
+                    Back
                   </Button>
                 )}
-                <Button
-                  size="sm"
-                  className="w-32 justify-center bg-white text-[#282C3F] hover:bg-gray-200"
-                  onClick={() => downloadImage(lightboxResult.image)}
-                >
-                  <Download className="w-4 h-4 mr-2" /> Download
-                </Button>
+                <Button onClick={() => downloadImage(lightboxResult.image)}>Download</Button>
               </div>
             </div>
           )}

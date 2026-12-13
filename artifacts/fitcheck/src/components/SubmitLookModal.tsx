@@ -32,7 +32,7 @@ export function SubmitLookModal({
       { productIds: look.productIds, creatorName: identity.username, creatorId: identity.userId },
       {
         onSuccess: () => {
-          toast({ title: 'Look submitted!', description: `${look.name} is now in the running.` });
+          toast({ title: 'Look submitted', description: `${look.name} is now in the running.` });
           setSelectedLookId(null);
           onOpenChange(false);
         },
@@ -47,7 +47,7 @@ export function SubmitLookModal({
     <Dialog open={challengeId !== null} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Submit a Look</DialogTitle>
+          <DialogTitle>Submit a look</DialogTitle>
         </DialogHeader>
 
         {looksLoading ? (
@@ -55,46 +55,34 @@ export function SubmitLookModal({
             <Spinner className="size-6" />
           </div>
         ) : looks.length === 0 ? (
-          <p className="text-sm text-gray-500 py-6 text-center">
-            You don't have any saved looks yet. Head to the Style Canvas to design one first.
-          </p>
+          <p className="py-2">You don’t have any saved looks yet. Head to the Style Canvas to design one first.</p>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-80 overflow-y-auto py-2">
+          <div className="grid max-h-80 grid-cols-2 gap-3 overflow-y-auto p-1 sm:grid-cols-3">
             {looks.map((look) => (
               <button
                 key={look.id}
+                type="button"
+                aria-pressed={selectedLookId === look.id}
                 onClick={() => setSelectedLookId(look.id)}
-                className={cn(
-                  'border-2 rounded-lg p-2 text-left transition-colors',
-                  selectedLookId === look.id ? 'border-[#FF3F6C] bg-pink-50' : 'border-gray-200 hover:border-gray-300',
-                )}
+                className={cn('min-w-0 border border-rule-2 p-2 text-left hover:border-ink', selectedLookId === look.id && 'border-ink bg-accent text-accent-ink')}
               >
-                <div className="flex gap-1 mb-2">
+                <span className="flex gap-1">
                   {look.productIds
                     .map((pid) => products.find((p) => p.id === pid))
                     .filter((p): p is NonNullable<typeof p> => Boolean(p))
                     .slice(0, 2)
                     .map((product) => (
-                      <img
-                        key={product.id}
-                        src={product.images[0]}
-                        alt=""
-                        className="flex-1 aspect-square object-cover rounded bg-gray-100"
-                      />
+                      <img key={product.id} src={product.images[0]} alt="" width="80" height="80" className="aspect-square min-w-0 flex-1 bg-paper-4 object-cover" />
                     ))}
-                </div>
-                <p className="text-xs font-bold text-[#282C3F] truncate">{look.name}</p>
+                </span>
+                <span className="mt-2 block truncate text-[0.9375rem] font-medium">{look.name}</span>
               </button>
             ))}
           </div>
         )}
 
-        <Button
-          className="w-full bg-[#FF3F6C] hover:bg-[#d93059] text-white font-bold"
-          disabled={!selectedLookId || submitEntry.isPending}
-          onClick={handleSubmit}
-        >
-          {submitEntry.isPending ? 'Submitting...' : 'Submit This Look'}
+        <Button className="w-full" disabled={!selectedLookId || submitEntry.isPending} onClick={handleSubmit}>
+          {submitEntry.isPending ? 'Submitting…' : 'Submit this look'}
         </Button>
       </DialogContent>
     </Dialog>

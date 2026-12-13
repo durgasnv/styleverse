@@ -3,13 +3,14 @@ import { useLooks, useDeleteLook } from '../hooks/use-looks';
 import { useIdentity } from '../hooks/use-identity';
 import { useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
-import { Wand2, Trash2, SlidersHorizontal, Image as ImageIcon, Share2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useState } from 'react';
 import { createVotingRoom } from '../lib/voting-api';
 import type { Look } from '../lib/looks-api';
 import { useToast } from '@/hooks/use-toast';
-import { Spinner } from '@/components/ui/spinner';
+import { cn } from '@/lib/utils';
+import { PageLoading } from '../components/PageState';
 
 export default function MyLooks() {
   const identity = useIdentity();
@@ -39,85 +40,58 @@ export default function MyLooks() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+    <div className="container pt-2 pb-(--section-gap-s)">
+      <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <h1 className="font-heading font-black text-3xl uppercase tracking-tight text-[#282C3F]">My Looks</h1>
-          <p className="text-gray-500 mt-1">Outfits you've designed in the Style Canvas.</p>
+          <h1 className="page-head max-w-none">My Looks</h1>
+          <p className="lead mt-2">Outfits you’ve designed in the Style Canvas.</p>
         </div>
-        <Button onClick={() => setLocation('/canvas')} className="bg-[#282C3F] text-white font-bold w-full md:w-auto">
-          <SlidersHorizontal className="w-4 h-4 mr-2" /> New Design
-        </Button>
+        <Button onClick={() => setLocation('/canvas')}>New design</Button>
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-16"><Spinner className="size-8" /></div>
+        <PageLoading />
       ) : looks.length === 0 ? (
-        <div className="text-center py-20 bg-gray-50 rounded-xl border border-dashed">
-          <ImageIcon className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-          <h2 className="font-bold text-xl text-[#282C3F] mb-2">No looks designed yet</h2>
-          <p className="text-gray-500 mb-6">Head over to the canvas to start mixing and matching items.</p>
-          <Button onClick={() => setLocation('/canvas')} className="bg-[#FF3F6C] hover:bg-[#d93059] text-white">Go to Canvas</Button>
+        <div className="sheet-lift mt-10 p-6 sm:p-12">
+          <h2>No looks designed yet</h2>
+          <p className="lead mt-3">Head over to the canvas to start mixing and matching items.</p>
+          <Button variant="outline" onClick={() => setLocation('/canvas')} className="mt-7">Go to Canvas</Button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {looks.map(look => {
-            const products = look.productIds.map(id => allProducts.find(p => p.id === id)).filter(Boolean) as typeof allProducts;
+        <div className="mt-10 grid gap-(--gap-columns) sm:grid-cols-2 lg:grid-cols-3">
+          {looks.map((look) => {
+            const products = look.productIds.map((id) => allProducts.find((p) => p.id === id)).filter(Boolean) as typeof allProducts;
 
             return (
-              <div key={look.id} className="bg-white border rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow group flex flex-col">
-                <div className="aspect-square bg-gray-100 p-4 relative flex items-center justify-center bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px]">
-                  <div className="relative w-full h-full max-w-[200px] mx-auto flex items-center justify-center">
-                    {products.slice(0, 3).map((p, i) => (
-                      <div
-                        key={i}
-                        className="absolute bg-white p-1 shadow-md border border-gray-200 transition-transform group-hover:scale-105"
-                        style={{
-                          width: '45%',
-                          aspectRatio: '3/4',
-                          zIndex: 10 + i,
-                          transform: `rotate(${i === 0 ? -10 : i === 1 ? 5 : 15}deg) translate(${i === 0 ? '-30%' : i === 1 ? '0%' : '30%'}, ${i === 0 ? '-10%' : i === 1 ? '10%' : '-5%'})`
-                        }}
-                      >
-                        <img src={p.images[0]} className="w-full h-full object-cover" alt="" />
-                      </div>
-                    ))}
-                    {products.length > 3 && (
-                      <div className="absolute bottom-2 right-2 bg-black/80 text-white text-xs font-bold px-2 py-1 rounded z-50">
-                        +{products.length - 3} items
-                      </div>
-                    )}
-                  </div>
+              <article key={look.id} className="sheet-lift flex min-w-0 flex-col p-3">
+                <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-paper px-6">
+                  {products.slice(0, 3).map((p, i) => (
+                    <div key={i} className={cn('print relative aspect-[3/4] w-[40%] max-w-40 shrink-0', i === 0 && 'z-10 -rotate-2', i === 1 && 'translate-y-3', i === 2 && 'rotate-1', i > 0 && '-ml-6')}>
+                      <img src={p.images[0]} alt={p.name} width="240" height="320" />
+                    </div>
+                  ))}
+                  {products.length > 3 && <span className="num absolute right-0 bottom-0 z-20 bg-ink px-3 py-1 text-sm text-paper-3">{products.length - 3} more</span>}
                 </div>
 
-                <div className="p-4 flex-1 flex flex-col">
-                  <div className="flex justify-between items-start mb-2">
-                    <h3 className="font-bold text-[#282C3F] truncate flex-1">{look.name}</h3>
-                    <button onClick={() => deleteLook.mutate(look.id)} className="text-gray-400 hover:text-red-500 ml-2">
-                      <Trash2 className="h-4 w-4" />
+                <div className="flex flex-1 flex-col px-1 pt-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="truncate">{look.name}</h3>
+                      <p className="num text-sm text-ink-3">{format(new Date(look.createdAt), 'MMM d, yyyy')}</p>
+                    </div>
+                    <button type="button" aria-label={`Delete ${look.name}`} onClick={() => deleteLook.mutate(look.id)} className="grid size-10 shrink-0 place-content-center hover:bg-paper-4">
+                      <Trash2 className="size-4" aria-hidden="true" />
                     </button>
                   </div>
-                  <p className="text-xs text-gray-500 font-mono mb-4">{format(new Date(look.createdAt), 'MMM d, yyyy')}</p>
-
-                  <div className="mt-auto pt-4 border-t grid grid-cols-3 gap-2">
-                    <Button variant="outline" size="sm" className="w-full text-xs font-bold" onClick={() => setLocation(`/companion?lookId=${look.id}`)}>
-                      <Wand2 className="w-3 h-3 mr-1 text-indigo-500" /> AI Score
+                  <div className="mt-4 grid grid-cols-3 gap-2 pb-1">
+                    <Button variant="outline" size="sm" className="px-1" onClick={() => setLocation(`/companion?lookId=${look.id}`)}>AI score</Button>
+                    <Button variant="outline" size="sm" className="px-1" disabled={sharingLookId === look.id} onClick={() => handleShareForVoting(look)}>
+                      {sharingLookId === look.id ? 'Opening…' : 'Vote'}
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full text-xs font-bold border-indigo-200 text-indigo-600"
-                      disabled={sharingLookId === look.id}
-                      onClick={() => handleShareForVoting(look)}
-                    >
-                      <Share2 className="w-3 h-3 mr-1" /> {sharingLookId === look.id ? '...' : 'Vote'}
-                    </Button>
-                    <Button size="sm" className="w-full text-xs font-bold bg-[#FF3F6C] hover:bg-[#d93059] text-white">
-                      Submit
-                    </Button>
+                    <Button variant="outline" size="sm" className="px-1">Submit</Button>
                   </div>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>

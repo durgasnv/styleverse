@@ -3,15 +3,14 @@ import { useSearch } from 'wouter';
 import type { Category } from '../data/mock-data';
 import { useProducts } from '../hooks/use-catalog';
 import { ProductCard } from '../components/ProductCard';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { Filter, SlidersHorizontal, ChevronDown, Search as SearchIcon } from 'lucide-react';
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { SlidersHorizontal, ChevronDown } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Spinner } from '@/components/ui/spinner';
+import { PageLoading } from '../components/PageState';
 
 export default function Search() {
   const searchString = useSearch();
@@ -85,73 +84,45 @@ export default function Search() {
     setFn(prev => prev.includes(val) ? prev.filter(v => v !== val) : [...prev, val]);
   };
 
-  const FilterSidebar = () => (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h3 className="font-bold uppercase tracking-wider text-sm">Filters</h3>
-        <button 
-          className="text-[#FF3F6C] text-xs font-bold uppercase"
-          onClick={() => {
-            setSelectedCategories([]);
-            setSelectedBrands([]);
-            setPriceRange([0, 10000]);
-          }}
-        >
-          Clear All
-        </button>
+  const clearFilters = () => {
+    setSelectedCategories([]);
+    setSelectedBrands([]);
+    setPriceRange([0, 10000]);
+  };
+
+  const checkboxes = (group: string, options: string[], selected: string[], setFn: React.Dispatch<React.SetStateAction<string[]>>) =>
+    options.map((option) => (
+      <div key={option} className="flex min-h-10 items-center gap-3">
+        <Checkbox id={`${group}-${option}`} checked={selected.includes(option)} onCheckedChange={() => toggleFilter(setFn, option)} />
+        <Label htmlFor={`${group}-${option}`} className="flex-1 cursor-pointer py-2 text-base font-normal">{option}</Label>
+      </div>
+    ));
+
+  const filters = (
+    <div>
+      <div className="flex items-center justify-between pb-2">
+        <h2 className="text-3xl">Filters</h2>
+        <Button variant="link" size="sm" className="px-0" onClick={clearFilters}>Clear all</Button>
       </div>
 
-      <Collapsible defaultOpen>
-        <CollapsibleTrigger className="flex w-full items-center justify-between font-bold text-sm py-2">
-          Category <ChevronDown className="h-4 w-4" />
+      <Collapsible defaultOpen className="border-t border-rule-2 py-2">
+        <CollapsibleTrigger className="flex min-h-11 w-full items-center justify-between font-medium">
+          Category <ChevronDown className="size-4" aria-hidden="true" />
         </CollapsibleTrigger>
-        <CollapsibleContent className="pt-2 space-y-2">
-          {categories.map(cat => (
-            <div key={cat} className="flex items-center space-x-2">
-              <Checkbox 
-                id={`cat-${cat}`} 
-                checked={selectedCategories.includes(cat)}
-                onCheckedChange={() => toggleFilter(setSelectedCategories, cat)}
-              />
-              <Label htmlFor={`cat-${cat}`} className="text-sm font-normal text-gray-700">{cat}</Label>
-            </div>
-          ))}
-        </CollapsibleContent>
+        <CollapsibleContent>{checkboxes('cat', categories, selectedCategories, setSelectedCategories)}</CollapsibleContent>
       </Collapsible>
 
-      <div className="border-t my-4"></div>
-
-      <Collapsible defaultOpen>
-        <CollapsibleTrigger className="flex w-full items-center justify-between font-bold text-sm py-2">
-          Brand <ChevronDown className="h-4 w-4" />
+      <Collapsible defaultOpen className="border-t border-rule-2 py-2">
+        <CollapsibleTrigger className="flex min-h-11 w-full items-center justify-between font-medium">
+          Brand <ChevronDown className="size-4" aria-hidden="true" />
         </CollapsibleTrigger>
-        <CollapsibleContent className="pt-2 space-y-2 max-h-48 overflow-y-auto pr-2">
-          {brands.map(brand => (
-            <div key={brand} className="flex items-center space-x-2">
-              <Checkbox 
-                id={`brand-${brand}`} 
-                checked={selectedBrands.includes(brand)}
-                onCheckedChange={() => toggleFilter(setSelectedBrands, brand)}
-              />
-              <Label htmlFor={`brand-${brand}`} className="text-sm font-normal text-gray-700">{brand}</Label>
-            </div>
-          ))}
-        </CollapsibleContent>
+        <CollapsibleContent className="max-h-60 overflow-y-auto">{checkboxes('brand', brands, selectedBrands, setSelectedBrands)}</CollapsibleContent>
       </Collapsible>
 
-      <div className="border-t my-4"></div>
-
-      <div>
-        <h4 className="font-bold text-sm mb-4">Price Range</h4>
-        <Slider
-          defaultValue={[0, 10000]}
-          max={10000}
-          step={100}
-          value={priceRange}
-          onValueChange={setPriceRange}
-          className="mb-4"
-        />
-        <div className="flex items-center justify-between text-xs font-mono">
+      <div className="border-t border-rule-2 pt-4">
+        <p className="font-medium">Price range</p>
+        <Slider max={10000} step={100} value={priceRange} onValueChange={setPriceRange} className="my-5" />
+        <div className="num flex justify-between text-sm">
           <span>₹{priceRange[0]}</span>
           <span>₹{priceRange[1]}</span>
         </div>
@@ -160,86 +131,76 @@ export default function Search() {
   );
 
   return (
-    <div className="container mx-auto px-4 py-6">
-      {/* Search Header */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
-        <div>
-          <h1 className="font-bold text-[#282C3F]">
-            {query ? `Search Results for "${query}"` : (selectedCategories.length > 0 ? selectedCategories.join(', ') : 'All Products')}
+    <div className="container pt-2 pb-(--section-gap-s)">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+        <div className="min-w-0">
+          <h1 className="page-head max-w-none">
+            {query ? `Results for “${query}”` : selectedCategories.length > 0 ? selectedCategories.join(', ') : 'All products'}
           </h1>
-          <p className="text-sm text-gray-500 font-mono mt-1">- {filteredProducts.length} items -</p>
+          <p className="num mt-1 font-medium">{filteredProducts.length} items</p>
         </div>
-        
-        <div className="flex items-center gap-2">
+
+        <div className="flex items-end gap-3">
           <Sheet>
             <SheetTrigger asChild>
-              <Button variant="outline" size="sm" className="lg:hidden flex items-center gap-2">
-                <Filter className="h-4 w-4" /> Filters
+              <Button variant="outline" className="lg:hidden">
+                <SlidersHorizontal aria-hidden="true" /> Filters
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-[300px] sm:w-[400px] overflow-y-auto">
-              <SheetHeader className="mb-6">
-                <SheetTitle>Filters</SheetTitle>
-              </SheetHeader>
-              <FilterSidebar />
+            <SheetContent side="left" className="w-80 max-w-[88vw] overflow-y-auto pt-14">
+              <SheetTitle className="visually-hidden">Filters</SheetTitle>
+              {filters}
             </SheetContent>
           </Sheet>
 
-          <div className="flex items-center gap-2 relative">
-            <span className="text-sm text-gray-500 hidden sm:inline-block whitespace-nowrap">Sort by : </span>
-            <select 
-              className="text-sm border border-gray-300 rounded px-3 py-1.5 bg-white font-bold outline-none focus:border-[#FF3F6C]"
+          <div className="flex items-center gap-2">
+            <label htmlFor="sort" className="hidden text-[0.9375rem] font-medium sm:block">Sort by</label>
+            <select
+              id="sort"
+              aria-label="Sort by"
+              className="h-11 border border-ink bg-paper-3 px-3 text-base font-medium"
               value={sort}
               onChange={(e) => setSort(e.target.value)}
             >
               <option value="recommended">Recommended</option>
-              <option value="new">What's New</option>
-              <option value="rating">Customer Rating</option>
-              <option value="price_asc">Price: Low to High</option>
-              <option value="price_desc">Price: High to Low</option>
-              <option value="discount">Better Discount</option>
+              <option value="new">What’s new</option>
+              <option value="rating">Customer rating</option>
+              <option value="price_asc">Price: low to high</option>
+              <option value="price_desc">Price: high to low</option>
+              <option value="discount">Better discount</option>
             </select>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-8">
-        {/* Desktop Sidebar */}
-        <div className="hidden lg:block w-64 flex-shrink-0 sticky top-24 self-start max-h-[calc(100vh-8rem)] overflow-y-auto border-r pr-6">
-          <FilterSidebar />
-        </div>
+      <div className="mt-8 grid items-start gap-(--gap-columns) lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <aside aria-label="Filters" className="sheet sticky top-[calc(var(--nav-height)+var(--space-md))] hidden max-h-[calc(100dvh-var(--nav-height)-var(--space-xl))] overflow-y-auto p-5 lg:block">
+          {filters}
+        </aside>
 
-        {/* Product Grid */}
-        <div className="flex-1">
-          {isLoading ? (
-            <div className="flex justify-center py-20"><Spinner className="size-8" /></div>
-          ) : filteredProducts.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-              {filteredProducts.map(product => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-20 text-center">
-              <div className="w-40 h-40 bg-gray-100 rounded-full flex items-center justify-center mb-6">
-                <SearchIcon className="h-16 w-16 text-gray-300" />
-              </div>
-              <h2 className="font-heading font-bold text-2xl mb-2 text-[#282C3F]">We couldn't find any matches!</h2>
-              <p className="text-gray-500 max-w-md">Please check the spelling or try searching for something else</p>
-              <Button 
-                className="mt-6 bg-[#FF3F6C] text-white hover:bg-[#d93059]"
-                onClick={() => {
-                  setQuery('');
-                  setSelectedCategories([]);
-                  setSelectedBrands([]);
-                  setPriceRange([0, 10000]);
-                }}
-              >
-                Clear All Filters
-              </Button>
-            </div>
-          )}
-        </div>
+        {isLoading ? (
+          <PageLoading />
+        ) : filteredProducts.length > 0 ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4">
+            {filteredProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        ) : (
+          <div className="sheet p-6 sm:p-12">
+            <h2>No matches</h2>
+            <p className="lead mt-3">Check the spelling, or try searching for something else.</p>
+            <Button
+              className="mt-6"
+              onClick={() => {
+                setQuery('');
+                clearFilters();
+              }}
+            >
+              Clear all filters
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

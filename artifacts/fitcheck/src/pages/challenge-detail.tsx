@@ -1,15 +1,13 @@
 import { useState } from 'react';
-import { useRoute } from 'wouter';
+import { Link, useRoute } from 'wouter';
 import { useChallenge, useProducts } from '../hooks/use-catalog';
 import { useIdentity } from '../hooks/use-identity';
 import { useVoteChallengeEntry } from '../hooks/use-challenge-actions';
 import { useVotedEntries } from '../hooks/use-voted-entries';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { PageEmpty, PageLoading } from '../components/PageState';
 import { SubmitLookModal } from '../components/SubmitLookModal';
 import { SubmissionDetailModal } from '../components/SubmissionDetailModal';
-import { Trophy, Clock, Users, FileText } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import type { ChallengeEntry } from '../data/mock-data';
@@ -27,20 +25,13 @@ export default function ChallengeDetail() {
   const [rulesOpen, setRulesOpen] = useState(false);
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
 
-  if (isLoading) {
-    return (
-      <div className="flex justify-center py-16">
-        <Spinner className="size-8" />
-      </div>
-    );
-  }
+  if (isLoading) return <PageLoading />;
 
   if (!challenge) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-4">
-        <h1 className="font-heading text-2xl font-bold mb-4">Challenge Not Found</h1>
-        <p className="text-gray-500">This challenge may have ended or the link is invalid.</p>
-      </div>
+      <PageEmpty title="Challenge not found" action={<Button asChild><Link href="/challenges">See open challenges</Link></Button>}>
+        This challenge may have ended or the link is invalid.
+      </PageEmpty>
     );
   }
 
@@ -68,112 +59,86 @@ export default function ChallengeDetail() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="relative rounded-2xl overflow-hidden h-56 flex items-end text-white mb-6">
-        <img src="/img/blokecore-hub.jpg" alt="" className="absolute inset-0 w-full h-full object-cover brightness-[0.55]" />
-        <div className="relative p-6">
-          <h1 className="font-heading font-black text-3xl uppercase tracking-tight mb-2">{challenge.title}</h1>
-          <p className="text-sm opacity-90 max-w-xl">{challenge.description}</p>
+    <div className="container pt-4 pb-(--section-gap)">
+      <section className="grid items-end gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div>
+          <h1 className="max-w-none text-[clamp(4rem,9.5vw,9rem)]">{challenge.title}</h1>
+          <p className="lead mt-4">{challenge.description}</p>
         </div>
-      </div>
+        <div className="sheet-fluoro rotate-1 p-6 sm:p-8">
+          <p className="text-sm font-medium">Prize</p>
+          <p className="mt-1 text-2xl leading-tight font-medium">{challenge.prizeText}</p>
+          <dl className="num mt-6 grid grid-cols-2 gap-4 border-t border-ink pt-4">
+            <div>
+              <dt className="text-sm">{isEndingSoon ? 'Ending soon' : 'Time left'}</dt>
+              <dd className="text-lg font-medium">{formatDistanceToNow(endDate)}</dd>
+            </div>
+            <div>
+              <dt className="text-sm">Submissions</dt>
+              <dd className="text-lg font-medium">{challenge.entries.length}</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
 
-      <div className="flex flex-wrap gap-2 mb-6">
-        <span className="inline-flex items-center gap-1.5 bg-orange-50 border border-orange-100 text-orange-700 px-3 py-2 rounded-md text-xs font-bold">
-          <Trophy className="h-3.5 w-3.5" /> {challenge.prizeText}
-        </span>
-        <span
-          className={cn(
-            'inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-bold border font-mono',
-            isEndingSoon ? 'bg-red-50 text-red-600 border-red-100' : 'bg-gray-100 text-gray-600 border-gray-200',
-          )}
-        >
-          <Clock className="h-3.5 w-3.5" /> {formatDistanceToNow(endDate)} left
-        </span>
-        <span className="inline-flex items-center gap-1.5 bg-gray-100 text-gray-600 border border-gray-200 px-3 py-2 rounded-md text-xs font-bold">
-          <Users className="h-3.5 w-3.5" /> {challenge.entries.length} submissions
-        </span>
-        <button
-          onClick={() => setRulesOpen((v) => !v)}
-          className="inline-flex items-center gap-1.5 bg-indigo-50 border border-indigo-100 text-indigo-700 px-3 py-2 rounded-md text-xs font-bold"
-        >
-          <FileText className="h-3.5 w-3.5" /> Rules
+      <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
+        <Button size="lg" onClick={() => setSubmitOpen(true)}>Submit look</Button>
+        <p className="max-w-[40ch]">Think your look can win? Enter one you saved in My Looks.</p>
+        <button type="button" aria-expanded={rulesOpen} aria-controls="rules" onClick={() => setRulesOpen((v) => !v)} className="link min-h-11 font-medium">
+          {rulesOpen ? 'Hide rules' : 'Rules'}
         </button>
       </div>
+      {rulesOpen && <p id="rules" className="sheet mt-6 max-w-[65ch] p-6">{challenge.rules}</p>}
 
-      {rulesOpen && <div className="bg-indigo-50 border border-indigo-100 text-indigo-900 text-sm rounded-lg p-4 mb-6">{challenge.rules}</div>}
-
-      <div className="bg-white border border-gray-100 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8 shadow-sm">
-        <div>
-          <p className="font-bold text-sm text-[#282C3F]">Think your look can win?</p>
-          <p className="text-xs text-gray-500 mt-0.5">Submit one of your saved looks from My Looks to enter.</p>
-        </div>
-        <Button className="bg-[#FF3F6C] hover:bg-[#d93059] text-white font-bold shrink-0" onClick={() => setSubmitOpen(true)}>
-          Submit Look
-        </Button>
-      </div>
-
-      <h2 className="font-bold text-sm uppercase tracking-wider text-gray-500 mb-4">All submissions ({challenge.entries.length})</h2>
-
-      {sortedEntries.length === 0 ? (
-        <div className="text-center py-16 bg-gray-50 rounded-xl border border-dashed text-gray-400">No submissions yet — be the first!</div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-          {sortedEntries.map((entry, index) => {
-            const voted = hasVoted(entry.id);
-            const rankColor = index === 0 ? 'bg-yellow-400' : index === 1 ? 'bg-gray-400' : index === 2 ? 'bg-orange-400' : null;
-
-            return (
-              <div
-                key={entry.id}
-                className="bg-white border border-gray-100 rounded-xl overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer"
-                onClick={() => setSelectedEntryId(entry.id)}
-              >
-                <div className="flex aspect-[3/4] bg-gray-100 relative">
-                  {rankColor && (
-                    <span className={cn('absolute top-2 left-2 z-10 w-6 h-6 rounded-full flex items-center justify-center font-black text-xs text-white', rankColor)}>
-                      #{index + 1}
-                    </span>
-                  )}
-                  {entry.productIds
-                    .map((pid) => products.find((p) => p.id === pid))
-                    .filter((p): p is NonNullable<typeof p> => Boolean(p))
-                    .slice(0, 2)
-                    .map((product) => (
-                      <img
-                        key={product.id}
-                        src={product.images[0]}
-                        alt=""
-                        className="flex-1 w-full h-full object-contain border-l first:border-l-0 border-gray-200"
-                      />
-                    ))}
-                </div>
-                <div className="p-3">
-                  <p className="font-bold text-sm text-[#282C3F] truncate">{entry.creatorName}</p>
-                  <div className="flex items-center justify-between text-[11px] text-gray-400 mb-2.5">
-                    <span className="font-bold text-green-600">₹{entry.totalPrice.toLocaleString('en-IN')}</span>
-                    <span>{formatDistanceToNow(new Date(entry.submittedAt), { addSuffix: true })}</span>
+      <section className="pt-(--section-gap-s)">
+        <h2>All submissions</h2>
+        {sortedEntries.length === 0 ? (
+          <p className="lead mt-6">No submissions yet. Be the first.</p>
+        ) : (
+          <div className="mt-10 grid gap-(--gap-columns) sm:grid-cols-2 lg:grid-cols-3">
+            {sortedEntries.map((entry, index) => {
+              const voted = hasVoted(entry.id);
+              return (
+                <article key={entry.id} className="sheet-lift flex min-w-0 cursor-pointer flex-col p-3" onClick={() => setSelectedEntryId(entry.id)}>
+                  <div className="flex gap-2">
+                    {entry.productIds
+                      .map((pid) => products.find((p) => p.id === pid))
+                      .filter((p): p is NonNullable<typeof p> => Boolean(p))
+                      .slice(0, 2)
+                      .map((product) => (
+                        <img key={product.id} src={product.images[0]} alt={product.name} width="300" height="400" className="aspect-[3/4] min-w-0 flex-1 bg-paper-4 object-cover" />
+                      ))}
                   </div>
-                  <div className="flex gap-1.5">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleVote(entry);
-                      }}
-                      className={cn(
-                        'flex-1 flex items-center justify-center gap-1 text-xs font-bold py-2 rounded-md',
-                        voted ? 'bg-pink-100 text-[#FF3F6C]' : 'bg-gray-100 text-gray-600 hover:bg-gray-200',
-                      )}
-                    >
-                      ♥ {entry.voteCount}
-                    </button>
-                    <button className="flex-1 text-xs font-bold py-2 rounded-md border border-gray-200 text-[#282C3F]">Details</button>
+                  <div className="flex flex-1 flex-col px-1 pt-4 pb-1">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <h3 className="truncate">{entry.creatorName}</h3>
+                        <p className="num text-sm text-ink-3">
+                          ₹{entry.totalPrice.toLocaleString('en-IN')} outfit, sent {formatDistanceToNow(new Date(entry.submittedAt), { addSuffix: true })}
+                        </p>
+                      </div>
+                      {index < 3 && <p className="poster text-[2.75rem]" aria-label={`Rank ${index + 1}`}>#{index + 1}</p>}
+                    </div>
+                    <div className="mt-5 grid grid-cols-2 gap-3">
+                      <Button
+                        variant={voted ? 'secondary' : 'outline'}
+                        aria-pressed={voted}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleVote(entry);
+                        }}
+                      >
+                        <span className="num">{voted ? 'Voted' : 'Vote'}, {entry.voteCount}</span>
+                      </Button>
+                      <Button variant="ghost" className="underline underline-offset-4">Details</Button>
+                    </div>
                   </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       <SubmitLookModal challengeId={submitOpen ? challenge.id : null} onOpenChange={(open) => setSubmitOpen(open)} />
       <SubmissionDetailModal entry={selectedEntry} challengeId={challenge.id} onOpenChange={(open) => !open && setSelectedEntryId(null)} />

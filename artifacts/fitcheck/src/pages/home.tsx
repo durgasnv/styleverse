@@ -1,228 +1,172 @@
+import { useState } from 'react';
+import { Link } from 'wouter';
+import { FitVerdict } from '../components/FitVerdict';
 import { ProductCard } from '../components/ProductCard';
 import { useProducts, useHubs } from '../hooks/use-catalog';
-import { Link } from 'wouter';
-import { Sparkles, TrendingUp, Zap, ChevronRight } from 'lucide-react';
-import useEmblaCarousel from 'embla-carousel-react';
-import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 
+const DEPARTMENTS = [
+  { name: 'Men', image: '/img/men-tshirt.jpg' },
+  { name: 'Women', image: '/img/women-dress.jpg' },
+  { name: 'Footwear', image: '/img/sneakers.jpg' },
+  { name: 'Accessories', image: '/img/sunglasses.jpg' },
+  { name: 'Beauty', image: '/img/handbag.jpg' },
+];
+
+const CATEGORIES = [
+  { name: 'Ethnic Wear', query: 'Ethnic', image: '/img/cat-ethnic.jpg', discount: '50 to 80% off' },
+  { name: 'Casual Wear', query: 'Casual', image: '/img/cat-casual.jpg', discount: '40 to 70% off' },
+  { name: 'Men’s Activewear', query: 'Activewear', image: '/img/cat-mens-active.jpg', discount: '30 to 60% off' },
+  { name: 'Women’s Activewear', query: 'Activewear', image: '/img/cat-womens-active.jpg', discount: '40 to 80% off' },
+  { name: 'Western Wear', query: 'Western', image: '/img/cat-western.jpg', discount: 'Min 50% off' },
+  { name: 'Sportswear', query: 'Sports', image: '/img/cat-sportswear.jpg', discount: 'Up to 70% off' },
+  { name: 'Loungewear', query: 'Lounge', image: '/img/cat-loungewear.jpg', discount: '30 to 50% off' },
+  { name: 'Innerwear', query: 'Innerwear', image: '/img/cat-innerwear.jpg', discount: 'Min 40% off' },
+  { name: 'Lingerie', query: 'Lingerie', image: '/img/cat-lingerie.jpg', discount: '50 to 70% off' },
+  { name: 'Watches', query: 'Watches', image: '/img/cat-watches.jpg', discount: 'Flat 60% off' },
+  { name: 'Grooming', query: 'Grooming', image: '/img/cat-grooming.jpg', discount: 'Up to 40% off' },
+  { name: 'Beauty & Makeup', query: 'Beauty', image: '/img/cat-beauty.jpg', discount: '20 to 50% off' },
+];
+
+function Loading() {
+  return <div className="flex justify-center py-16"><Spinner className="size-8" /></div>;
+}
+
 export default function Home() {
-  const [emblaRef] = useEmblaCarousel({ loop: true, align: 'start' });
   const { products, isLoading: productsLoading } = useProducts();
   const { hubs, isLoading: hubsLoading } = useHubs();
+  const [hubId, setHubId] = useState<string | null>(null);
+  const shownHub = hubs.find((h) => h.id === hubId) ?? hubs[0];
 
-  // Fake viewer count that updates
-  const [viewers, setViewers] = useState(1245);
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setViewers(v => v + Math.floor(Math.random() * 5) - 1);
-    }, 3000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const categories = [
-    { name: 'Men', image: '/img/men-tshirt.jpg' },
-    { name: 'Women', image: '/img/women-dress.jpg' },
-    { name: 'Footwear', image: '/img/sneakers.jpg' },
-    { name: 'Accessories', image: '/img/sunglasses.jpg' },
-    { name: 'Beauty', image: '/img/handbag.jpg' }
-  ];
-
-  const tileCategories = [
-    { name: 'Ethnic Wear', query: 'Ethnic', image: '/img/cat-ethnic.jpg', discount: '50-80% OFF' },
-    { name: 'Casual Wear', query: 'Casual', image: '/img/cat-casual.jpg', discount: '40-70% OFF' },
-    { name: "Men's Activewear", query: 'Activewear', image: '/img/cat-mens-active.jpg', discount: '30-60% OFF' },
-    { name: "Women's Activewear", query: 'Activewear', image: '/img/cat-womens-active.jpg', discount: '40-80% OFF' },
-    { name: 'Western Wear', query: 'Western', image: '/img/cat-western.jpg', discount: 'MIN 50% OFF' },
-    { name: 'Sportswear', query: 'Sports', image: '/img/cat-sportswear.jpg', discount: 'UP TO 70% OFF' },
-    { name: 'Loungewear', query: 'Lounge', image: '/img/cat-loungewear.jpg', discount: '30-50% OFF' },
-    { name: 'Innerwear', query: 'Innerwear', image: '/img/cat-innerwear.jpg', discount: 'MIN 40% OFF' },
-    { name: 'Lingerie', query: 'Lingerie', image: '/img/cat-lingerie.jpg', discount: '50-70% OFF' },
-    { name: 'Watches', query: 'Watches', image: '/img/cat-watches.jpg', discount: 'FLAT 60% OFF' },
-    { name: 'Grooming', query: 'Grooming', image: '/img/cat-grooming.jpg', discount: 'UP TO 40% OFF' },
-    { name: 'Beauty & Makeup', query: 'Beauty', image: '/img/cat-beauty.jpg', discount: '20-50% OFF' },
-  ];
+  const trending = products.slice(0, 5);
+  const deals = products.filter((p) => p.discountPercent > 50).slice(0, 5);
 
   return (
-    <div className="flex flex-col min-h-screen pb-16 md:pb-0">
-      {/* Promo Banner */}
-      <div className="bg-[#FF3F6C] text-white text-center py-2 text-xs font-bold font-mono tracking-wider">
-        FLAT 50-80% OFF ON TOP BRANDS | SHOP NOW
-      </div>
-
-      <main className="flex-1">
-        {/* Promo Coupon Banner */}
-        <div className="container mx-auto px-4 py-4 sm:py-6">
-          <div className="bg-[#FFF3E8] rounded-xl flex flex-col sm:flex-row items-center justify-between p-4 sm:p-6 overflow-hidden relative shadow-sm border border-orange-100">
-            <div className="flex flex-col z-10 text-center sm:text-left mb-4 sm:mb-0">
-              <h3 className="font-heading font-black text-2xl sm:text-3xl text-[#282C3F] tracking-tight">Get 25% Off</h3>
-              <p className="text-[#FF3F6C] font-bold text-lg">Up to ₹200 Off*</p>
-            </div>
-            
-            <div className="z-10 flex flex-col items-center">
-              <div className="bg-white rounded-full px-1 py-1 flex items-center shadow-sm border border-gray-100 pl-4 pr-1">
-                <span className="text-xs font-bold text-gray-500 uppercase tracking-wider mr-3">Coupon Code</span>
-                <div className="bg-[#FF3F6C] text-white font-mono font-bold text-sm px-4 py-1.5 rounded-full border border-dashed border-white">
-                  FITCHECK25
-                </div>
-              </div>
-              <p className="text-[10px] sm:text-xs text-gray-500 mt-2 font-medium">On Your First Order | T&C Apply</p>
-            </div>
-            
-            {/* Decorative stylized % graphic on the right */}
-            <div className="absolute right-4 md:right-10 top-1/2 -translate-y-1/2 opacity-[0.03] pointer-events-none hidden sm:block">
-              <span className="font-heading font-black text-[140px] text-orange-900 leading-none">%</span>
-            </div>
+    <>
+      <section className="container grid items-center gap-x-16 gap-y-10 pt-8 pb-10 lg:min-h-[calc(100svh-var(--nav-height))] lg:max-h-[900px] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:py-6">
+        <div>
+          <h1 className="max-w-none text-[clamp(4.75rem,11.5vw,11rem)]">Fire, yes or nah?</h1>
+          <p className="lead mt-5 max-w-[30ch]">Build an outfit, send the link, and let friends vote live.</p>
+          <div className="mt-7 flex flex-wrap gap-4">
+            <Button asChild size="lg"><Link href="/canvas">Build a fit</Link></Button>
+            <Button asChild size="lg" variant="outline"><Link href="/search">Explore the catalog</Link></Button>
           </div>
         </div>
+        <FitVerdict products={products} />
+      </section>
 
-        {/* FitCheck Teaser Strip */}
-        <Link href="/hubs" className="bg-gradient-to-r from-purple-900 via-indigo-900 to-[#282C3F] text-white py-3 px-4 flex items-center justify-between group cursor-pointer mb-0">
-          <div className="flex items-center gap-3">
-            <div className="bg-white/20 p-1.5 rounded-md text-yellow-300">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="font-heading font-bold text-sm tracking-wide">Enter Style Hubs</h3>
-              <p className="text-xs text-indigo-200 hidden sm:block">Curate looks, join challenges, explore hubs.</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="flex -space-x-2 hidden sm:flex">
-              {[1,2,3].map(i => (
-                <div key={i} className="w-6 h-6 rounded-full border border-indigo-900 bg-gray-300 flex items-center justify-center text-[10px]">👤</div>
-              ))}
-            </div>
-            <div className="text-xs font-mono bg-white/10 px-2 py-1 rounded-full flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span>
-              {viewers} active
-            </div>
-            <ChevronRight className="h-5 w-5 text-indigo-300 group-hover:text-white transition-colors" />
-          </div>
-        </Link>
-
-        {/* Hero Carousel - simulated */}
-        <div className="w-full bg-gray-100 aspect-[16/6] md:aspect-[21/6] relative overflow-hidden flex items-center justify-center group">
-          <div className="absolute inset-0 bg-gradient-to-r from-gray-900/80 to-transparent z-10" />
-          <img src="/img/women-dress.jpg" className="absolute inset-0 w-full h-full object-cover object-top opacity-50 mix-blend-overlay" alt="Hero" />
-          <div className="relative z-20 w-full max-w-7xl mx-auto px-6 sm:px-12 text-white">
-            <h2 className="font-heading font-black text-3xl sm:text-5xl md:text-7xl tracking-tighter uppercase mb-2">Summer<br/><span className="text-[#FF3F6C]">Unleashed</span></h2>
-            <p className="text-lg sm:text-xl font-medium max-w-sm mb-6 text-gray-200">The freshest styles for the season, curated just for you.</p>
-            <Link href="/search" className="inline-block bg-white text-[#282C3F] font-bold px-8 py-3 rounded-sm hover:scale-105 transition-transform uppercase tracking-wider text-sm shadow-xl">
-              Explore Collection
-            </Link>
-          </div>
-        </div>
-
-        <div className="container mx-auto px-4 py-8 space-y-12">
-          {/* Circular Categories */}
-          <section>
-            <div className="overflow-hidden" ref={emblaRef}>
-              <div className="flex gap-4 sm:gap-6">
-                {categories.map((cat, i) => (
-                  <Link key={i} href={`/search?c=${encodeURIComponent(cat.name)}`} className="flex-[0_0_28%] sm:flex-[0_0_15%] flex flex-col items-center gap-2 group min-w-0">
-                    <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-full overflow-hidden border-4 border-transparent group-hover:border-[#FF3F6C] transition-colors p-1 relative">
-                      <div className="w-full h-full rounded-full overflow-hidden bg-gray-200">
-                        <img src={cat.image} alt={cat.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                      </div>
-                    </div>
-                    <span className="font-bold text-sm text-[#282C3F] uppercase tracking-wide">{cat.name}</span>
+      <section className="container pt-(--section-gap-s)">
+        <div className="grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+          <div>
+            <h2 className="text-[clamp(3rem,6vw,5.5rem)]">Pick your aesthetic</h2>
+            {hubsLoading ? (
+              <Loading />
+            ) : (
+              <nav aria-label="Style Hubs" className="mt-8">
+                {hubs.map((hub) => (
+                  <Link
+                    key={hub.id}
+                    href={`/hubs/${hub.id}`}
+                    className="index-row"
+                    onMouseEnter={() => setHubId(hub.id)}
+                    onFocus={() => setHubId(hub.id)}
+                  >
+                    <span className="poster text-[2rem] lg:text-[2.75rem]">{hub.name}</span>
+                    <span className="num text-sm font-medium">{hub.memberCount.toLocaleString()} members</span>
                   </Link>
                 ))}
-              </div>
-            </div>
-          </section>
-
-          {/* Shop by Category Grid */}
-          <section className="pt-4 pb-8">
-            <h2 className="font-heading font-black text-2xl sm:text-3xl uppercase tracking-tight text-[#282C3F] mb-8 text-center">
-              Shop by Category
-            </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-6">
-              {tileCategories.map((cat, i) => (
-                <Link key={i} href={`/search?q=${encodeURIComponent(cat.query)}`} className="group flex flex-col items-center cursor-pointer">
-                  <div className="w-full bg-[#FFF3E8] p-2 rounded-lg border border-[#FFE4D6] group-hover:border-[#FF3F6C] group-hover:shadow-md transition-all duration-300">
-                    <div className="aspect-[4/5] w-full rounded-md overflow-hidden bg-gray-100 mb-3 relative">
-                      <img src={cat.image} alt={cat.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                    </div>
-                    <div className="text-center pb-2">
-                      <h3 className="font-bold text-sm text-[#282C3F] mb-1 group-hover:text-[#FF3F6C] transition-colors line-clamp-1" title={cat.name}>{cat.name}</h3>
-                      <p className="text-[#FF3F6C] font-black text-[13px] mb-1">{cat.discount}</p>
-                      <p className="text-gray-500 text-[10px] font-bold uppercase tracking-wider">Shop Now</p>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
-
-          {/* Trending Now */}
-          <section>
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading font-bold text-xl sm:text-2xl uppercase tracking-wide flex items-center gap-2 text-[#282C3F]">
-                <TrendingUp className="h-6 w-6 text-[#FF3F6C]" /> Trending Now
-              </h2>
-              <Link href="/search" className="text-sm font-bold text-[#FF3F6C] hover:underline uppercase">View All</Link>
-            </div>
-            {productsLoading ? (
-              <div className="flex justify-center py-10"><Spinner className="size-8" /></div>
-            ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-              {products.slice(0, 5).map(product => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
+              </nav>
             )}
-          </section>
-
-          {/* Style Hubs Highlight */}
-          <section className="bg-gray-50 -mx-4 px-4 py-12 border-y">
-            <div className="container mx-auto">
-              <div className="text-center max-w-2xl mx-auto mb-10">
-                <h2 className="font-heading font-black text-3xl uppercase tracking-tight text-[#282C3F] mb-4">Discover Your Aesthetic</h2>
-                <p className="text-gray-600">Join communities of like-minded fashion lovers, participate in challenges, and shop complete looks crafted by top creators.</p>
-              </div>
-              {hubsLoading ? (
-                <div className="flex justify-center py-10"><Spinner className="size-8" /></div>
-              ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
-                {hubs.map(hub => (
-                  <Link key={hub.id} href={`/hubs/${hub.id}`} className="group block relative rounded-lg overflow-hidden aspect-[4/5] shadow-md hover:shadow-xl transition-all">
-                    <img src={hub.coverImage} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" alt={hub.name} />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                    <div className="absolute bottom-0 left-0 right-0 p-5">
-                      <div className="text-xs font-bold text-white/80 uppercase tracking-wider mb-1">#{hub.aestheticTag}</div>
-                      <h3 className="font-heading font-bold text-xl text-white mb-2">{hub.name}</h3>
-                      <div className="flex items-center gap-2 text-xs font-mono text-white/90">
-                        <span>{hub.memberCount.toLocaleString()} members</span>
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-              )}
+          </div>
+          {shownHub && (
+            <div className="hidden lg:block">
+              <figure className="print sticky top-[calc(var(--nav-height)+var(--space-lg))] rotate-1">
+                <img src={shownHub.coverImage} alt={shownHub.name} width="800" height="1000" className="!h-auto aspect-[4/5] max-h-[68vh]" />
+                <figcaption className="px-2 pt-4 pb-2 text-lg leading-snug">{shownHub.description}</figcaption>
+              </figure>
             </div>
-          </section>
-
-          {/* Deals of the Day */}
-          <section>
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="font-heading font-bold text-xl sm:text-2xl uppercase tracking-wide flex items-center gap-2 text-[#282C3F]">
-                <Zap className="h-6 w-6 text-orange-500" /> Deals of the Day
-              </h2>
-            </div>
-            {productsLoading ? (
-              <div className="flex justify-center py-10"><Spinner className="size-8" /></div>
-            ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-              {products.filter(p => p.discountPercent > 50).slice(0, 5).map(product => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
-            )}
-          </section>
+          )}
         </div>
-      </main>
-    </div>
+        <Button asChild variant="outline" className="mt-8"><Link href="/hubs">Enter Style Hubs</Link></Button>
+      </section>
+
+      <section className="container pt-(--section-gap)" aria-label="Offers">
+        <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div className="sheet-fluoro flex -rotate-[0.6deg] flex-col justify-between gap-12 p-6 sm:p-10">
+            <p className="poster text-[clamp(5rem,13vw,12rem)]">Get 25% off</p>
+            <div className="flex flex-wrap items-end justify-between gap-6">
+              <p className="num text-lg font-medium">Up to ₹200 off your first order. T&amp;C apply.</p>
+              <p className="text-sm">
+                Coupon code
+                <span className="poster mt-1 block bg-ink px-4 py-2 text-3xl text-accent select-all">FITCHECK25</span>
+              </p>
+            </div>
+          </div>
+          <Link href="/search" className="toner group flex flex-col justify-between gap-12 p-6 no-underline sm:p-10">
+            <p className="poster text-[clamp(3rem,6.5vw,6rem)]">Flat 50 to 80% off top brands</p>
+            <span className="text-lg font-medium underline underline-offset-4 group-hover:decoration-2">Shop now</span>
+          </Link>
+        </div>
+      </section>
+
+      <section className="container pt-(--section-gap-l)">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2>Trending now</h2>
+          <Link href="/search" className="link font-medium">View all</Link>
+        </div>
+        {productsLoading ? (
+          <Loading />
+        ) : (
+          <div className="mt-10 grid grid-cols-2 gap-(--gap-columns) lg:grid-cols-4 lg:grid-rows-2">
+            {trending.map((product, i) => (
+              <div key={product.id} className={i === 0 ? 'col-span-2 lg:row-span-2' : 'min-w-0'}>
+                <ProductCard product={product} lead={i === 0} />
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="container pt-(--section-gap)">
+        <div className="sheet-lift p-5 sm:p-10">
+          <h2>Shop by category</h2>
+          <div className="mt-6 flex flex-wrap gap-3">
+            {DEPARTMENTS.map((cat) => (
+              <Link key={cat.name} href={`/search?c=${encodeURIComponent(cat.name)}`} className="chip min-h-14 gap-3 pr-4 pl-1.5 text-base no-underline">
+                <img src={cat.image} alt="" width="44" height="44" className="size-11 object-cover" loading="lazy" />
+                {cat.name}
+              </Link>
+            ))}
+          </div>
+          <div className="mt-8 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
+            {CATEGORIES.map((cat) => (
+              <Link key={cat.name} href={`/search?q=${encodeURIComponent(cat.query)}`} className="group flex items-center gap-4 border-t border-rule-2 py-3 no-underline">
+                <img src={cat.image} alt="" width="64" height="80" className="h-20 w-16 shrink-0 object-cover" loading="lazy" />
+                <span className="min-w-0">
+                  <span className="block text-lg leading-tight font-medium group-hover:underline">{cat.name}</span>
+                  <span className="num text-sm text-ink-3">{cat.discount}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="container pt-(--section-gap-s) pb-(--section-gap)">
+        <h2>Deals of the day</h2>
+        {productsLoading ? (
+          <Loading />
+        ) : (
+          <ul className="rail mt-6" tabIndex={0} aria-label="Deals of the day">
+            {deals.map((product) => (
+              <li key={product.id} className="min-w-0">
+                <ProductCard product={product} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
   );
 }

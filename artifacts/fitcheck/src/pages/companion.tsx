@@ -4,10 +4,11 @@ import { useStore } from '../hooks/use-store';
 import { useLooks } from '../hooks/use-looks';
 import { useIdentity } from '../hooks/use-identity';
 import { Button } from '@/components/ui/button';
-import { Sparkles, ArrowRight, Wand2, Search, SlidersHorizontal, CheckCircle } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer } from 'recharts';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Spinner } from '@/components/ui/spinner';
+import { PageEmpty, PageLoading } from '../components/PageState';
 import { useToast } from '@/hooks/use-toast';
 import { FindAlternativesModal } from '../components/FindAlternativesModal';
 import { computeColorHarmonyScore } from '../lib/color-theory';
@@ -15,6 +16,7 @@ import { computeMoodMatchScore } from '../lib/mood-match';
 import type { Product } from '../data/mock-data';
 
 const PRESET_MOODS = ['confident', 'relaxed', 'bold', 'romantic'];
+const SKIN_TONES = ['light', 'medium', 'dark', 'cool', 'warm'];
 
 export default function Companion() {
   const [, setLocation] = useLocation();
@@ -60,13 +62,13 @@ export default function Companion() {
     return allProducts.find((candidate) => candidate.id === replacementId) ?? p;
   });
 
-  const lookName = look?.name ?? 'Your Canvas Look';
+  const lookName = look?.name ?? 'your Canvas look';
 
   const handleSwap = useCallback(
     (originalId: string, replacement: Product) => {
       setSwaps((prev) => ({ ...prev, [originalId]: replacement.id }));
       setAlternativesModalOpen(false);
-      toast({ title: 'Look updated', description: `Swapped in ${replacement.name} — outfit re-scored.` });
+      toast({ title: 'Look updated', description: `Swapped in ${replacement.name} and scored it again.` });
     },
     [toast],
   );
@@ -117,7 +119,7 @@ export default function Companion() {
       .then((data: { tip: string }) => setMentorTip(data.tip))
       .catch((err) => {
         if (err.name === 'AbortError') return;
-        setMentorTipError(err.message || 'The style mentor is temporarily busy — please tap Retry in a moment.');
+        setMentorTipError(err.message || 'The style mentor is temporarily busy. Please tap Retry in a moment.');
       })
       .finally(() => setMentorTipLoading(false));
 
@@ -173,239 +175,174 @@ export default function Companion() {
     };
   }, [products, mood, weather, skinTone]);
 
-  if (isLoading || looksLoading) {
-    return <div className="flex justify-center py-16"><Spinner className="size-8" /></div>;
-  }
+  if (isLoading || looksLoading) return <PageLoading />;
 
   if (products.length === 0) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center text-center px-4">
-        <div className="w-24 h-24 bg-gradient-to-br from-purple-100 to-indigo-100 rounded-full flex items-center justify-center mb-6">
-          <Wand2 className="h-10 w-10 text-indigo-500" />
-        </div>
-        <h1 className="font-heading font-black text-3xl mb-2 text-[#282C3F]">AI Style Companion</h1>
-        <p className="text-gray-500 mb-8 max-w-md">Create a look in the Style Canvas or select an existing saved look to get personalized style scoring and advice.</p>
-        <div className="flex gap-4">
-          <Button onClick={() => setLocation('/canvas')} className="bg-[#282C3F] text-white">Go to Canvas</Button>
-          <Button onClick={() => setLocation('/my-looks')} variant="outline">Browse My Looks</Button>
-        </div>
-      </div>
+      <PageEmpty
+        title="Style Companion"
+        action={
+          <>
+            <Button size="lg" onClick={() => setLocation('/canvas')}>Go to Canvas</Button>
+            <Button size="lg" onClick={() => setLocation('/my-looks')} variant="outline">Browse My Looks</Button>
+          </>
+        }
+      >
+        Create a look in the Style Canvas, or pick a saved one, to get it scored with styling advice.
+      </PageEmpty>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-20">
-      <div className="bg-gradient-to-r from-purple-900 to-indigo-900 text-white pt-10 pb-24 px-4 relative overflow-hidden">
-        <div className="absolute top-0 right-0 opacity-10 pointer-events-none">
-          <Sparkles className="w-64 h-64 -mt-10 -mr-10" />
-        </div>
-        <div className="container mx-auto max-w-5xl relative z-10">
-          <h1 className="font-heading font-black text-3xl md:text-4xl mb-2 flex items-center gap-3">
-            <Wand2 className="h-8 w-8 text-indigo-300" /> Style Companion
-          </h1>
-          <p className="text-indigo-200">Analyzing: <span className="font-bold text-white">{lookName}</span></p>
-        </div>
-      </div>
+    <div className="container pt-2 pb-(--section-gap-s)">
+      <h1 className="page-head max-w-none">Style Companion</h1>
+      <p className="lead mt-1">Scoring {lookName}</p>
 
-      <div className="container mx-auto max-w-5xl px-4 -mt-16 relative z-20">
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* Controls Panel */}
-          <div className="w-full lg:w-1/3 space-y-6">
-            <div className="bg-white rounded-xl shadow-sm border p-5">
-              <h3 className="font-bold text-[#282C3F] mb-4 flex items-center gap-2">
-                <SlidersHorizontal className="h-4 w-4" /> Context Settings
-              </h3>
-              
-              <div className="space-y-5 text-sm">
-                <div>
-                  <label className="block text-gray-500 text-xs font-bold uppercase tracking-wider mb-2">Vibe / Mood</label>
-                  <div className="flex flex-wrap gap-2 mb-3">
-                    {PRESET_MOODS.map(m => (
-                      <button
-                        key={m}
-                        onClick={() => { setMood(m); setCustomMood(''); }}
-                        className={`px-3 py-1.5 rounded-full border text-xs font-bold capitalize transition-colors ${mood === m ? 'bg-indigo-50 border-indigo-500 text-indigo-700' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
-                      >
-                        {m}
-                      </button>
-                    ))}
-                  </div>
-                  <input
-                    type="text"
-                    value={customMood}
-                    onChange={(e) => setCustomMood(e.target.value)}
-                    onBlur={() => { if (customMood.trim()) setMood(customMood.trim()); }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && customMood.trim()) {
-                        e.preventDefault();
-                        setMood(customMood.trim());
-                        (e.target as HTMLInputElement).blur();
-                      }
-                    }}
-                    placeholder="Or describe your own mood..."
-                    className="w-full px-3 py-1.5 rounded-md border text-xs font-medium text-gray-700 placeholder-gray-400 focus:outline-none focus:border-indigo-500"
-                  />
-                </div>
+      <div className="mt-8 grid items-start gap-(--gap-columns) lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+        <div className="sheet p-5 sm:p-6">
+          <div className="flex gap-2 overflow-x-auto">
+            {products.map((p) => (
+              <img key={p.id} src={p.images[0]} alt={p.name} title={p.name} width="72" height="96" className="aspect-[3/4] w-18 shrink-0 bg-paper-4 object-cover" />
+            ))}
+          </div>
 
-                <div>
-                  <label className="block text-gray-500 text-xs font-bold uppercase tracking-wider mb-2">Weather</label>
-                  <div className="flex flex-wrap gap-2">
-                    {['sunny', 'rainy', 'cold', 'humid'].map(w => (
-                      <button 
-                        key={w} 
-                        onClick={() => setWeather(w)}
-                        className={`px-3 py-1.5 rounded-full border text-xs font-bold capitalize transition-colors ${weather === w ? 'bg-indigo-50 border-indigo-500 text-indigo-700' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
-                      >
-                        {w}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-gray-500 text-xs font-bold uppercase tracking-wider mb-2">Skin Tone Context</label>
-                  <div className="flex gap-2">
-                    {['light', 'medium', 'dark', 'cool', 'warm'].map(s => (
-                      <button 
-                        key={s} 
-                        onClick={() => setSkinTone(s)}
-                        className={`w-8 h-8 rounded-full border-2 transition-transform ${skinTone === s ? 'scale-110 border-indigo-500' : 'border-transparent hover:scale-105'} 
-                          ${s === 'light' ? 'bg-[#fcd3b6]' : s === 'medium' ? 'bg-[#d09e72]' : s === 'dark' ? 'bg-[#5c3826]' : s === 'cool' ? 'bg-[#f4d0c8]' : 'bg-[#e5a073]'}`}
-                        title={s}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                <Button 
-                  onClick={handleAnalyze} 
-                  className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold mt-2"
-                  disabled={isAnalyzing}
-                >
-                  {isAnalyzing ? 'Analyzing...' : 'Re-Analyze'}
-                </Button>
-              </div>
+          <div className="mt-6" role="group" aria-labelledby="mood-label">
+            <p id="mood-label" className="font-medium">Mood</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {PRESET_MOODS.map((m) => (
+                <button key={m} type="button" aria-pressed={mood === m} className="chip capitalize" onClick={() => { setMood(m); setCustomMood(''); }}>
+                  {m}
+                </button>
+              ))}
             </div>
+            <label htmlFor="own-mood" className="mt-3 block text-sm">Or describe your own</label>
+            <Input
+              id="own-mood"
+              type="text"
+              value={customMood}
+              onChange={(e) => setCustomMood(e.target.value)}
+              onBlur={() => { if (customMood.trim()) setMood(customMood.trim()); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && customMood.trim()) {
+                  e.preventDefault();
+                  setMood(customMood.trim());
+                  (e.target as HTMLInputElement).blur();
+                }
+              }}
+              className="mt-1"
+            />
+          </div>
 
-            {/* The Outfit itself */}
-            <div className="bg-white rounded-xl shadow-sm border p-5">
-              <h3 className="font-bold text-[#282C3F] mb-3 text-sm">Outfit Items ({products.length})</h3>
-              <div className="flex flex-wrap gap-2">
-                {products.map(p => (
-                  <div key={p.id} className="w-16 h-16 rounded bg-gray-100 overflow-hidden border">
-                    <img src={p.images[0]} className="w-full h-full object-cover" alt="" title={p.name} />
-                  </div>
-                ))}
-              </div>
+          <div className="mt-6" role="group" aria-labelledby="weather-label">
+            <p id="weather-label" className="font-medium">Weather</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {['sunny', 'rainy', 'cold', 'humid'].map((weatherOption) => (
+                <button key={weatherOption} type="button" aria-pressed={weather === weatherOption} className="chip capitalize" onClick={() => setWeather(weatherOption)}>
+                  {weatherOption}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Results Panel */}
-          <div className="w-full lg:w-2/3">
-            {isAnalyzing ? (
-              <div className="bg-white rounded-xl shadow-sm border h-full min-h-[400px] flex flex-col items-center justify-center text-indigo-500">
-                <Sparkles className="h-12 w-12 animate-spin-slow mb-4" />
-                <p className="font-bold font-mono">Running style algorithms...</p>
-              </div>
-            ) : showResults && analysisData ? (
-              <div className="bg-white rounded-xl shadow-sm border overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <div className="p-6 md:p-8 flex flex-col md:flex-row items-center gap-8 border-b">
-                  <div className="text-center md:text-left">
-                    <div className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-1">Companion Score</div>
-                    <div className="flex items-baseline justify-center md:justify-start gap-1 font-heading font-black text-6xl text-[#282C3F]">
-                      {analysisData.overallScore} <span className="text-2xl text-gray-400">/ 100</span>
-                    </div>
-                    <p className="text-sm mt-3 text-gray-600 max-w-xs">
-                      {analysisData.overallScore >= 80 ? "Stunning combination! This look is highly cohesive." :
-                       analysisData.overallScore >= 60 ? "Solid foundation. A few tweaks could make it pop." :
-                       "A bit mismatched. Let's look at the breakdown."}
-                    </p>
-                  </div>
-                  
-                  <div className="h-[250px] w-full md:flex-1 shrink-0">
+          <div className="mt-6" role="group" aria-labelledby="tone-label">
+            <p id="tone-label" className="font-medium">Skin tone</p>
+            <div className="mt-2 grid grid-cols-5 gap-2">
+              {SKIN_TONES.map((tone) => (
+                <button key={tone} type="button" aria-pressed={skinTone === tone} onClick={() => setSkinTone(tone)} className="group text-center">
+                  <span className="block h-11 border border-ink group-aria-pressed:outline-2 group-aria-pressed:outline-offset-2 group-aria-pressed:outline-ink" style={{ background: `var(--swatch-${tone})` }} />
+                  <span className="mt-1.5 block text-sm capitalize group-aria-pressed:font-medium group-aria-pressed:underline">{tone}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <Button size="lg" onClick={handleAnalyze} disabled={isAnalyzing} className="mt-7 w-full">
+            {isAnalyzing ? 'Scoring…' : 'Score it again'}
+          </Button>
+        </div>
+
+        <div className="sheet-lift min-h-[32rem] min-w-0 p-5 sm:p-10">
+          {isAnalyzing ? (
+            <p className="poster grid min-h-[28rem] place-content-center text-5xl" role="status">Scoring your look…</p>
+          ) : showResults && analysisData ? (
+            <>
+              <div className="grid items-center gap-x-10 gap-y-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+                <div>
+                  <p className="poster num text-[clamp(9rem,17vw,15rem)]">{analysisData.overallScore}</p>
+                  <p className="text-lg font-medium">out of 100</p>
+                  <p className="mt-3 max-w-[34ch]">
+                    {analysisData.overallScore >= 80
+                      ? 'These pieces belong together.'
+                      : analysisData.overallScore >= 60
+                        ? 'Solid foundation. A few tweaks would lift it.'
+                        : 'A bit mismatched. The breakdown shows where.'}
+                  </p>
+                </div>
+                <div className="min-w-0">
+                  <div className="h-[260px] w-full" aria-hidden="true">
                     <ResponsiveContainer width="100%" height="100%">
-                      <RadarChart cx="50%" cy="50%" outerRadius="80%" data={analysisData.radarData}>
-                        <PolarGrid stroke="#e5e7eb" />
-                        <PolarAngleAxis dataKey="subject" tick={{ fill: '#6b7280', fontSize: 11, fontWeight: 'bold' }} />
+                      <RadarChart cx="50%" cy="50%" outerRadius="92%" data={analysisData.radarData}>
+                        <PolarGrid stroke="var(--color-rule)" />
+                        <PolarAngleAxis dataKey="subject" tick={false} />
                         <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
-                        <Radar name="Score" dataKey="A" stroke="#8b5cf6" fill="#8b5cf6" fillOpacity={0.4} />
+                        <Radar name="Score" dataKey="A" stroke="var(--color-ink)" strokeWidth={2} fill="var(--color-accent)" fillOpacity={0.85} isAnimationActive={false} />
                       </RadarChart>
                     </ResponsiveContainer>
                   </div>
-                </div>
-
-                <div className="p-6 md:p-8 bg-indigo-50/30">
-                  <h3 className="font-bold text-[#282C3F] mb-4 flex items-center gap-2">
-                    <Sparkles className="h-5 w-5 text-indigo-500" /> Stylist Recommendations
-                  </h3>
-                  
-                  <div className="space-y-4">
-                    <div className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white p-4 rounded flex items-start gap-3">
-                      <div className="bg-white/20 w-8 h-8 rounded-full flex items-center justify-center shrink-0"><Sparkles className="h-4 w-4" /></div>
-                      <div className="flex-1">
-                        <p className="text-sm font-bold">Mentor Tip</p>
-                        {mentorTipLoading ? (
-                          <p className="text-xs text-indigo-100 mt-1 flex items-center gap-2"><Spinner className="size-3" /> Your style mentor is thinking...</p>
-                        ) : mentorTipError ? (
-                          <div className="mt-1">
-                            <p className="text-xs text-indigo-100">{mentorTipError}</p>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="h-6 text-xs mt-2 bg-white/10 border-white/30 text-white hover:bg-white/20 hover:text-white"
-                              onClick={retryMentorTip}
-                            >
-                              Retry
-                            </Button>
-                          </div>
-                        ) : mentorTip ? (
-                          <p className="text-xs text-indigo-100 mt-1">{mentorTip}</p>
-                        ) : null}
+                  <dl className="num mt-4">
+                    {analysisData.radarData.map((axis) => (
+                      <div key={axis.subject} className="flex justify-between border-t border-rule-2 py-1.5">
+                        <dt>{axis.subject}</dt>
+                        <dd className="font-medium">{axis.A}</dd>
                       </div>
-                    </div>
-
-                    {analysisData.missing && (
-                      <div className="bg-white p-4 rounded border border-indigo-100 flex items-start gap-3">
-                        <div className="bg-indigo-100 text-indigo-600 w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold">1</div>
-                        <div>
-                          <p className="text-sm font-bold text-[#282C3F]">Missing {analysisData.missing}</p>
-                          <p className="text-xs text-gray-600 mt-1 mb-2">Adding {analysisData.missing} would make this a complete, ready-to-wear outfit.</p>
-                          <Button variant="outline" size="sm" className="h-7 text-xs border-indigo-200 text-indigo-600" onClick={() => setLocation('/search')}>Shop {analysisData.missing}</Button>
-                        </div>
-                      </div>
-                    )}
-                    
-                    {analysisData.priciest && (
-                      <div className="bg-white p-4 rounded border border-green-100 flex items-start gap-3">
-                        <div className="bg-green-100 text-green-600 w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold">2</div>
-                        <div>
-                          <p className="text-sm font-bold text-[#282C3F]">Upgrade Opportunity</p>
-                          <p className="text-xs text-gray-600 mt-1 mb-2">Swapping in a better-matching piece will make this outfit look even better.</p>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-7 text-xs border-green-200 text-green-600"
-                            onClick={() => setAlternativesModalOpen(true)}
-                          >
-                            Find better alternatives
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="bg-white p-4 rounded border flex items-start gap-3">
-                      <div className="bg-pink-100 text-[#FF3F6C] w-8 h-8 rounded-full flex items-center justify-center shrink-0"><CheckCircle className="h-4 w-4" /></div>
-                      <div>
-                        <p className="text-sm font-bold text-[#282C3F]">Ready for Challenges</p>
-                        <p className="text-xs text-gray-600 mt-1 mb-2">This look is strong enough to compete. Submit it to an active fashion challenge!</p>
-                        <Button size="sm" className="h-7 text-xs bg-[#FF3F6C] hover:bg-[#d93059] text-white" onClick={() => setLocation('/challenges')}>View Challenges</Button>
-                      </div>
-                    </div>
-                  </div>
+                    ))}
+                  </dl>
                 </div>
               </div>
-            ) : null}
-          </div>
+
+              <section className="mt-10 border-t border-ink pt-6" aria-live="polite">
+                <h2>Mentor tip</h2>
+                {mentorTipLoading ? (
+                  <p className="mt-3 flex items-center gap-2"><Spinner /> Your style mentor is thinking…</p>
+                ) : mentorTipError ? (
+                  <div className="mt-3">
+                    <p>{mentorTipError}</p>
+                    <Button size="sm" variant="outline" className="mt-3" onClick={retryMentorTip}>Retry</Button>
+                  </div>
+                ) : mentorTip ? (
+                  <p className="lead mt-3">{mentorTip}</p>
+                ) : null}
+              </section>
+
+              <ul className="mt-8">
+                {analysisData.missing && (
+                  <li className="flex flex-wrap items-center justify-between gap-4 border-t border-rule-2 py-5">
+                    <div>
+                      <h3>Missing {analysisData.missing}</h3>
+                      <p className="mt-1">Adding {analysisData.missing} would complete this outfit.</p>
+                    </div>
+                    <Button variant="outline" size="sm" onClick={() => setLocation('/search')}>Shop {analysisData.missing}</Button>
+                  </li>
+                )}
+                {analysisData.priciest && (
+                  <li className="flex flex-wrap items-center justify-between gap-4 border-t border-rule-2 py-5">
+                    <div>
+                      <h3>Swap the priciest piece</h3>
+                      <p className="mt-1">See what else goes with it for less.</p>
+                    </div>
+                    <Button variant="outline" size="sm" onClick={() => setAlternativesModalOpen(true)}>Find alternatives</Button>
+                  </li>
+                )}
+                <li className="flex flex-wrap items-center justify-between gap-4 border-t border-rule-2 py-5">
+                  <div>
+                    <h3>Enter it in a challenge</h3>
+                    <p className="mt-1">Submit this look to an active fashion challenge.</p>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={() => setLocation('/challenges')}>View challenges</Button>
+                </li>
+              </ul>
+            </>
+          ) : null}
         </div>
       </div>
 

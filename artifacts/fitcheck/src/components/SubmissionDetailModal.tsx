@@ -1,6 +1,6 @@
 import { useLocation } from 'wouter';
 import { format } from 'date-fns';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useProducts } from '../hooks/use-catalog';
 import { useIdentity } from '../hooks/use-identity';
@@ -9,7 +9,6 @@ import { useVoteChallengeEntry } from '../hooks/use-challenge-actions';
 import { useVotedEntries } from '../hooks/use-voted-entries';
 import { createVotingRoom } from '../lib/voting-api';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
 import type { ChallengeEntry } from '../data/mock-data';
 
 export function SubmissionDetailModal({
@@ -55,7 +54,7 @@ export function SubmissionDetailModal({
 
   const handleSave = () => {
     entry.productIds.forEach((id) => toggleWishlist(id));
-    toast({ title: 'Saved to wishlist', description: `${entry.productIds.length} item(s) added.` });
+    toast({ title: 'Saved to wishlist', description: `${entry.productIds.length} items added.` });
   };
 
   const handleShare = async () => {
@@ -74,53 +73,43 @@ export function SubmissionDetailModal({
 
   return (
     <Dialog open={entry !== null} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-0 p-0 overflow-hidden">
-        <div className="bg-gray-100 flex items-center justify-center p-5 gap-2 h-[420px] sm:h-auto overflow-hidden">
+      <DialogContent className="max-w-3xl gap-0 p-0 sm:grid-cols-2">
+        <div className="flex items-center justify-center gap-3 bg-paper p-5">
           {items.slice(0, 2).map((item) => (
-            <img key={item.id} src={item.images[0]} alt={item.name} className="flex-1 min-w-0 max-h-full object-contain rounded bg-white" />
+            <div key={item.id} className="print aspect-[3/4] max-h-72 min-w-0 flex-1 sm:max-h-none">
+              <img src={item.images[0]} alt={item.name} width="300" height="400" />
+            </div>
           ))}
         </div>
 
-        <div className="p-6 flex flex-col">
-          <p className="font-black text-sm text-[#282C3F] mb-1">{entry.creatorName}</p>
-          <p className="text-xs text-gray-400 mb-4">Submitted {format(new Date(entry.submittedAt), 'MMM d, yyyy')}</p>
+        <div className="flex min-w-0 flex-col p-6">
+          <DialogTitle className="truncate">{entry.creatorName}</DialogTitle>
+          <p className="num text-sm text-ink-3">
+            Submitted {format(new Date(entry.submittedAt), 'MMM d, yyyy')}, {entry.voteCount} votes
+          </p>
 
-          <div className="flex flex-col gap-3 mb-4 flex-1 overflow-y-auto max-h-56">
+          <ul className="mt-4 max-h-64 flex-1 overflow-y-auto">
             {items.map((item) => (
-              <div key={item.id} className="flex items-center gap-3">
-                <img src={item.images[0]} alt="" className="w-11 h-11 rounded-lg object-cover bg-gray-100" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-[10px] font-extrabold uppercase text-gray-400">{item.brand}</p>
-                  <p className="text-xs font-semibold text-[#282C3F] truncate">{item.name}</p>
+              <li key={item.id} className="flex items-center gap-3 border-t border-rule-2 py-2">
+                <img src={item.images[0]} alt="" width="44" height="59" className="aspect-[3/4] w-11 object-cover" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{item.name}</p>
+                  <p className="truncate text-sm text-ink-3">{item.brand}</p>
                 </div>
-                <p className="text-xs font-extrabold text-[#282C3F]">₹{item.price.toLocaleString('en-IN')}</p>
-              </div>
+                <p className="num">₹{item.price.toLocaleString('en-IN')}</p>
+              </li>
             ))}
-          </div>
+          </ul>
 
-          <div className="flex items-center justify-between border-t border-dashed pt-3 mb-4">
-            <span className="text-xs font-bold text-gray-500">Total outfit cost</span>
-            <span className="text-lg font-black text-green-600">₹{entry.totalPrice.toLocaleString('en-IN')}</span>
-          </div>
+          <p className="num flex items-baseline justify-between border-t border-ink py-4 text-lg font-medium">
+            <span>Total outfit cost</span>
+            <span>₹{entry.totalPrice.toLocaleString('en-IN')}</span>
+          </p>
 
-          <p className="text-xs font-bold text-gray-500 mb-4">♥ {entry.voteCount} votes</p>
-
-          <div className="flex gap-2 mt-auto">
-            <Button variant="outline" size="sm" className="flex-1" onClick={handleSave}>
-              Save
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className={cn('flex-1 border-[#FF3F6C] text-[#FF3F6C]', voted && 'bg-pink-50')}
-              disabled={voted}
-              onClick={handleVote}
-            >
-              {voted ? 'Voted' : 'Vote'}
-            </Button>
-            <Button size="sm" className="flex-1 bg-[#FF3F6C] hover:bg-[#d93059] text-white" onClick={handleShare}>
-              Share
-            </Button>
+          <div className="mt-auto grid grid-cols-3 gap-2">
+            <Button className="px-2" disabled={voted} onClick={handleVote}>{voted ? 'Voted' : 'Vote'}</Button>
+            <Button variant="outline" className="px-2" onClick={handleSave}>Save</Button>
+            <Button variant="outline" className="px-2" onClick={handleShare}>Share</Button>
           </div>
         </div>
       </DialogContent>

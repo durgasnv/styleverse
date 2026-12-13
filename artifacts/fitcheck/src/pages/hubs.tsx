@@ -1,66 +1,42 @@
 import { useHubs } from '../hooks/use-catalog';
 import { Link } from 'wouter';
-import { Users, TrendingUp, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { PageLoading } from '../components/PageState';
+
+// One tilted sheet per row of three; the rest sit square on the board.
+const TILT = ['-rotate-[0.8deg]', '', '', '', 'rotate-[0.8deg]', '', '', '', '-rotate-[0.6deg]'];
 
 export default function Hubs() {
   const { hubs, isLoading } = useHubs();
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+    <div className="container pt-4 pb-(--section-gap)">
+      <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <div>
-          <h1 className="font-heading font-black text-3xl uppercase tracking-tight text-[#282C3F] flex items-center gap-3">
-            <Sparkles className="h-8 w-8 text-[#FF3F6C]" /> Style Hubs
-          </h1>
-          <p className="text-gray-500 mt-2 max-w-2xl">Find your aesthetic. Join communities of creators, discover trending looks, and shop curation tailored to your vibe.</p>
+          <h1 className="max-w-none text-[clamp(4rem,9vw,8rem)]">Style Hubs</h1>
+          <p className="lead mt-3">Find your aesthetic, then shop the looks people wear to it.</p>
         </div>
-        <div className="flex gap-3">
-          <Button variant="outline" className="font-bold">My Communities</Button>
-        </div>
+        <Button variant="outline">My Communities</Button>
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-16"><Spinner className="size-8" /></div>
+        <PageLoading />
       ) : (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {hubs.map(hub => (
-          <Link key={hub.id} href={`/hubs/${hub.id}`} className="group bg-white border rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col">
-            <div className="relative aspect-[16/10] overflow-hidden">
-              <img src={hub.coverImage} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" alt={hub.name} />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-              <div className="absolute top-4 left-4 bg-white/20 backdrop-blur-md text-white text-xs font-bold px-2 py-1 rounded-sm border border-white/30 uppercase tracking-wider">
-                #{hub.aestheticTag}
+        <div className="mt-12 grid gap-x-(--gap-columns) gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          {hubs.map((hub, i) => (
+            <Link key={hub.id} href={`/hubs/${hub.id}`} className={`sheet-lift group flex min-w-0 flex-col p-3 no-underline ${TILT[i % TILT.length]}`}>
+              <img src={hub.coverImage} alt="" width="800" height="600" className="aspect-[4/3] w-full object-cover" loading={i > 2 ? 'lazy' : undefined} />
+              <div className="flex flex-1 flex-col px-1 pt-5 pb-2">
+                <h2 className="text-[2.75rem] group-hover:underline group-hover:decoration-[3px]">{hub.name}</h2>
+                <p className="mt-2 flex-1">{hub.description}</p>
+                <p className="num mt-5 flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-rule-2 pt-3 text-sm">
+                  <span>This week: <strong className="font-medium">{hub.weeklyChallenge}</strong></span>
+                  <span>{hub.memberCount.toLocaleString()} members</span>
+                </p>
               </div>
-              <div className="absolute bottom-4 left-4 right-4 text-white">
-                <h2 className="font-heading font-black text-2xl mb-1">{hub.name}</h2>
-              </div>
-            </div>
-            
-            <div className="p-5 flex-1 flex flex-col">
-              <p className="text-sm text-gray-600 mb-4 flex-1">{hub.description}</p>
-              
-              <div className="bg-gray-50 rounded-lg p-3 mb-4 border border-gray-100">
-                <div className="text-xs font-bold text-[#FF3F6C] uppercase tracking-wider mb-1 flex items-center gap-1">
-                  <TrendingUp className="h-3 w-3" /> Weekly Challenge
-                </div>
-                <div className="font-medium text-sm text-[#282C3F] truncate">{hub.weeklyChallenge}</div>
-              </div>
-
-              <div className="flex items-center justify-between text-xs font-mono border-t pt-4">
-                <div className="flex items-center gap-1.5 text-gray-500">
-                  <Users className="h-4 w-4" /> {hub.memberCount.toLocaleString()}
-                </div>
-                <div className="flex items-center gap-1.5 text-[#03A685]">
-                  <span className="w-2 h-2 rounded-full bg-[#03A685] animate-pulse"></span>
-                  {hub.baseViewerCount + Math.floor(Math.random() * 50)} active
-                </div>
-              </div>
-            </div>
-          </Link>
-        ))}
-      </div>
+            </Link>
+          ))}
+        </div>
       )}
     </div>
   );

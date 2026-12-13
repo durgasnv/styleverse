@@ -1,11 +1,12 @@
 import { useStore } from '../hooks/use-store';
 import { useProducts } from '../hooks/use-catalog';
 import { Link } from 'wouter';
-import { FolderHeart, MoreVertical, Trash2 } from 'lucide-react';
+import { MoreVertical, Trash2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 export default function Collections() {
   const { state, createCollection, deleteCollection } = useStore();
@@ -21,74 +22,65 @@ export default function Collections() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 gap-4">
+    <div className="container pt-2 pb-(--section-gap-s)">
+      <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <div>
-          <h1 className="font-heading font-black text-3xl uppercase tracking-tight text-[#282C3F]">Saved Collections</h1>
-          <p className="text-gray-500 mt-1">Organize your favorite products and outfits.</p>
+          <h1 className="page-head max-w-none">Saved collections</h1>
+          <p className="lead mt-2">Organize your favorite products and outfits.</p>
         </div>
-        
-        <form onSubmit={handleCreate} className="flex gap-2 w-full md:w-auto">
-          <Input 
-            placeholder="New collection name" 
-            value={newColName}
-            onChange={e => setNewColName(e.target.value)}
-            className="w-full md:w-48"
-          />
-          <Button type="submit" className="bg-[#282C3F] text-white whitespace-nowrap">Create</Button>
+        <form onSubmit={handleCreate} className="w-full md:w-auto">
+          <label htmlFor="new-collection" className="font-medium">New collection name</label>
+          <div className="mt-2 flex gap-3">
+            <Input id="new-collection" value={newColName} onChange={(e) => setNewColName(e.target.value)} className="min-w-0 md:w-64" />
+            <Button type="submit">Create</Button>
+          </div>
         </form>
       </div>
 
       {state.collections.length === 0 ? (
-        <div className="text-center py-20 bg-gray-50 rounded-xl border border-dashed">
-          <FolderHeart className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-          <h2 className="font-bold text-xl text-[#282C3F] mb-2">No collections yet</h2>
-          <p className="text-gray-500">Create one above to start saving items.</p>
+        <div className="sheet mt-10 p-6 sm:p-12">
+          <h2>No collections yet</h2>
+          <p className="lead mt-3">Create one above to start saving items.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {state.collections.map(col => {
-            const firstProduct = col.productIds.length > 0 
-              ? products.find(p => p.id === col.productIds[0])
-              : null;
-              
+        <div className="mt-10 grid grid-cols-2 gap-(--gap-columns) md:grid-cols-3 lg:grid-cols-4">
+          {state.collections.map((col) => {
+            const saved = col.productIds
+              .map((id) => products.find((p) => p.id === id))
+              .filter((p): p is NonNullable<typeof p> => Boolean(p));
+
             return (
-              <div key={col.id} className="group relative">
-                <Link href={`#`} className="block bg-white rounded-xl border overflow-hidden hover:shadow-md transition-shadow">
-                  <div className="aspect-square bg-gray-100 relative p-1">
-                    {firstProduct ? (
-                      <div className="w-full h-full rounded overflow-hidden">
-                        <img src={firstProduct.images[0]} className="w-full h-full object-cover" alt="" />
-                      </div>
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-gray-300 bg-gray-50 rounded">
-                        <FolderHeart className="h-12 w-12" />
-                      </div>
-                    )}
-                    {col.productIds.length > 1 && (
-                      <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                        <div className="bg-white/90 backdrop-blur px-3 py-1 rounded text-xs font-bold">
-                          +{col.productIds.length - 1} more
-                        </div>
-                      </div>
-                    )}
+              <div key={col.id} className="sheet-lift relative min-w-0 p-2">
+                <Link href={`#`} className="group block no-underline">
+                  <div className="grid aspect-square grid-cols-2 grid-rows-2 gap-1 bg-paper-4">
+                    {saved.slice(0, 4).map((p) => (
+                      <img
+                        key={p.id}
+                        src={p.images[0]}
+                        alt=""
+                        width="300"
+                        height="300"
+                        loading="lazy"
+                        className={cn('h-full min-h-0 w-full min-w-0 object-cover', saved.length === 1 && 'col-span-2 row-span-2', saved.length === 2 && 'row-span-2')}
+                      />
+                    ))}
+                    {saved.length === 0 && <span className="col-span-2 row-span-2 grid place-content-center text-ink-3">Empty</span>}
                   </div>
-                  <div className="p-4">
-                    <h3 className="font-bold text-[#282C3F] truncate pr-6">{col.name}</h3>
-                    <p className="text-xs text-gray-500 font-mono mt-1">{col.productIds.length + col.outfitIds.length} items</p>
+                  <div className="px-1 pt-3 pr-10 pb-2">
+                    <h3 className="truncate group-hover:underline">{col.name}</h3>
+                    <p className="num text-sm text-ink-3">{col.productIds.length + col.outfitIds.length} items</p>
                   </div>
                 </Link>
-                
-                <div className="absolute bottom-4 right-4">
+                <div className="absolute right-1 bottom-3">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-gray-800">
-                        <MoreVertical className="h-4 w-4" />
+                      <Button variant="ghost" size="icon" aria-label={`Options for ${col.name}`}>
+                        <MoreVertical aria-hidden="true" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem className="text-red-600 focus:bg-red-50 focus:text-red-700" onClick={() => deleteCollection(col.id)}>
-                        <Trash2 className="h-4 w-4 mr-2" /> Delete Collection
+                      <DropdownMenuItem className="min-h-10 text-base text-error" onClick={() => deleteCollection(col.id)}>
+                        <Trash2 aria-hidden="true" /> Delete collection
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>

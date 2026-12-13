@@ -650,7 +650,7 @@ export const MOCK_CHALLENGES: Challenge[] = [
     id: "c1",
     title: "Outfit Under ₹1500",
     description: "Put together a full cohesive look without breaking the bank. Shoes included!",
-    prizeText: "Win ₹5000 Myntra Credit",
+    prizeText: "Win ₹5000 credit",
     rules: "One entry per person. All items must be currently available on FitCheck. Judged on cost, cohesion, and creativity — winner announced when the challenge ends.",
     endsAt: new Date(Date.now() + 86400000 * 2).toISOString(),
     entries: [

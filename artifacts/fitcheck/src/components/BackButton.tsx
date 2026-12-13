@@ -13,11 +13,8 @@ export function BackButton() {
   };
 
   return (
-    <button
-      onClick={handleBack}
-      className="flex items-center gap-1.5 text-sm font-bold text-[#282C3F] hover:text-[#FF3F6C] transition-colors"
-    >
-      <ArrowLeft className="h-4 w-4" />
+    <button type="button" onClick={handleBack} className="flex min-h-11 items-center gap-1.5 text-[0.9375rem] font-medium hover:underline">
+      <ArrowLeft className="size-4" aria-hidden="true" />
       Back
     </button>
   );

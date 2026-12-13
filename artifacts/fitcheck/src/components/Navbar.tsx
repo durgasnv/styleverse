@@ -1,14 +1,59 @@
 import { Link, useLocation } from 'wouter';
 import { Search, Heart, ShoppingBag, User, Menu, X, ChevronDown } from 'lucide-react';
 import { useStore } from '../hooks/use-store';
+import { useIdentity } from '../hooks/use-identity';
 import { useState } from 'react';
+import { cn } from '@/lib/utils';
+
+const CATEGORIES = ['Men', 'Women', 'Kids', 'Home & Living', 'Beauty'].map((name) => ({
+  label: name,
+  href: `/search?c=${encodeURIComponent(name)}`,
+}));
+
+const MAIN = [
+  { label: 'Style Canvas', href: '/canvas' },
+  { label: 'Hubs', href: '/hubs' },
+  { label: 'Challenges', href: '/challenges' },
+  { label: 'Companion', href: '/companion' },
+];
+
+const SAVED = [
+  { label: 'My Looks', href: '/my-looks' },
+  { label: 'Saved Collections', href: '/collections' },
+];
+
+function NavMenu({ label, links }: { label: string; links: { label: string; href: string }[] }) {
+  return (
+    <div className="group relative flex h-full items-center">
+      <button type="button" className="flex h-full items-center gap-1 px-3 text-[0.9375rem] font-medium" aria-haspopup="true">
+        {label} <ChevronDown className="size-3.5" aria-hidden="true" />
+      </button>
+      <div className="sheet-lift invisible absolute top-full left-0 z-(--z-dropdown) w-52 p-2 opacity-0 transition-opacity duration-(--dur-micro) group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+        {links.map((l) => (
+          <Link key={l.href} href={l.href} className="block px-3 py-2.5 text-[0.9375rem] no-underline hover:bg-accent">
+            {l.label}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Count({ n }: { n: number }) {
+  if (n === 0) return null;
+  return (
+    <span className="num absolute -top-1 -right-1 grid h-5 min-w-5 place-content-center bg-accent px-1 text-xs leading-none font-medium text-accent-ink">
+      {n}
+    </span>
+  );
+}
 
 export function Navbar() {
   const { state } = useStore();
-  const [location] = useLocation();
+  const identity = useIdentity();
+  const [location, setLocation] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [, setLocation] = useLocation();
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -17,209 +62,108 @@ export function Navbar() {
     }
   };
 
-  const categories = ['Men', 'Women', 'Kids', 'Home & Living', 'Beauty'];
+  const closeMenu = () => setMobileMenuOpen(false);
+
+  const searchForm = (id: string, placeholder: string) => (
+    <form onSubmit={handleSearch} role="search" className="flex h-11 w-full items-center gap-2 border border-ink bg-paper-3 px-3 focus-within:outline-2 focus-within:outline-focus focus-within:outline-offset-2">
+      <Search className="size-4 shrink-0" aria-hidden="true" />
+      <label htmlFor={id} className="visually-hidden">Search products</label>
+      <input
+        id={id}
+        type="text"
+        placeholder={placeholder}
+        className="w-full min-w-0 bg-transparent text-base outline-none lg:text-[0.9375rem]"
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+      />
+    </form>
+  );
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-white border-b shadow-sm">
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between gap-4">
-        {/* Mobile menu button */}
-        <button 
-          className="lg:hidden p-2 -ml-2 text-gray-600"
-          onClick={() => setMobileMenuOpen(true)}
-        >
-          <Menu className="h-6 w-6" />
-        </button>
-
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-2 mr-2 lg:mr-6 flex-shrink-0">
-          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" className="flex-shrink-0">
-            <defs>
-              <linearGradient id="logo-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#FF3F6C" />
-                <stop offset="50%" stopColor="#FF7E5F" />
-                <stop offset="100%" stopColor="#FEB47B" />
-              </linearGradient>
-            </defs>
-            <path d="M6 26L20 4L28 8L14 30Z" fill="url(#logo-gradient)"/>
-            <path d="M4 12L12 4L26 22L18 30Z" fill="#FF3F6C" opacity="0.8" style={{mixBlendMode: "multiply"}}/>
-          </svg>
-          <span className="font-heading font-black text-xl tracking-tight hidden sm:block text-[#282C3F]">FitCheck</span>
-        </Link>
-
-        {/* Desktop Nav */}
-        <nav className="hidden lg:flex items-center h-full mr-auto">
-          {categories.map((cat) => (
-            <Link 
-              key={cat} 
-              href={`/search?c=${encodeURIComponent(cat)}`}
-              className="px-3 xl:px-4 h-full flex items-center text-sm font-bold text-[#282C3F] hover:border-b-4 hover:border-[#FF3F6C] border-b-4 border-transparent uppercase transition-colors"
-            >
-              {cat}
-            </Link>
-          ))}
-          
-          {/* GENZ Dropdown */}
-          <div className="group relative h-full flex items-center">
-            <button className="px-3 xl:px-4 h-full flex items-center gap-1 text-sm font-bold text-[#282C3F] group-hover:border-b-4 group-hover:border-[#FF3F6C] border-b-4 border-transparent uppercase transition-colors outline-none cursor-pointer">
-              GENZ <ChevronDown className="h-3 w-3 transition-transform group-hover:rotate-180" />
+    <>
+      <header className="sticky top-0 z-(--z-sticky-nav) pt-3">
+        <div className="container">
+          <div className="sheet-lift flex h-16 items-center gap-1 px-3 lg:px-5">
+            <button type="button" aria-label="Open menu" className="grid size-11 place-content-center lg:hidden" onClick={() => setMobileMenuOpen(true)}>
+              <Menu className="size-6" aria-hidden="true" />
             </button>
-            
-            <div className="absolute top-full left-0 w-56 bg-white border shadow-xl rounded-b-md opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all transform translate-y-2 group-hover:translate-y-0 z-50">
-              <div className="p-2 space-y-1">
-                <Link href="/hubs" className="block px-4 py-3 hover:bg-gray-50 rounded-md transition-colors text-sm font-bold text-[#282C3F]">
-                  Style Hubs
-                </Link>
-                <Link href="/canvas" className="block px-4 py-3 hover:bg-gray-50 rounded-md transition-colors text-sm font-bold text-[#282C3F]">
-                  Style Canvas
-                </Link>
-                <Link href="/companion" className="block px-4 py-3 hover:bg-gray-50 rounded-md transition-colors text-sm font-bold text-[#282C3F]">
-                  AI Style Companion
-                </Link>
-                <Link href="/challenges" className="block px-4 py-3 hover:bg-gray-50 rounded-md transition-colors text-sm font-bold text-[#282C3F]">
-                  Fashion Challenges
-                </Link>
-                <Link href="/collections" className="block px-4 py-3 hover:bg-gray-50 rounded-md transition-colors text-sm font-bold text-[#282C3F]">
-                  Saved Collections
-                </Link>
-                <Link href="/my-looks" className="block px-4 py-3 hover:bg-gray-50 rounded-md transition-colors text-sm font-bold text-[#282C3F]">
-                  My Looks
-                </Link>
-              </div>
-            </div>
-          </div>
 
-          <Link
-            href="/canvas"
-            className="px-3 xl:px-4 h-full flex items-center gap-1 text-sm font-bold text-[#282C3F] hover:border-b-4 hover:border-[#FF3F6C] border-b-4 border-transparent uppercase transition-colors relative"
-          >
-            STYLE CANVAS
-            {!location.startsWith('/canvas') && (
-              <span className="absolute top-2.5 -right-1 bg-[#FF3F6C] text-white text-[9px] font-black px-1.5 py-0.5 rounded-sm leading-none">NEW</span>
-            )}
-          </Link>
-        </nav>
+            <Link href="/" aria-label="FitCheck home" className="poster mr-auto text-[2rem] no-underline lg:mr-5">
+              FitCheck
+            </Link>
 
-        {/* Search Bar */}
-        <form onSubmit={handleSearch} className="flex-1 max-w-sm hidden md:flex items-center bg-[#F5F5F6] rounded-md px-4 py-2 transition-colors focus-within:bg-white focus-within:shadow-sm focus-within:border focus-within:border-gray-200">
-          <Search className="h-4 w-4 text-gray-500 mr-3 flex-shrink-0" />
-          <input 
-            type="text" 
-            placeholder="Search for products, brands and more" 
-            className="bg-transparent border-none outline-none w-full text-sm text-[#282C3F] placeholder-gray-500 font-medium"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </form>
-
-        {/* Icons */}
-        <div className="flex items-center gap-4 sm:gap-6 text-[#282C3F] ml-2">
-          <Link href="/profile" className="flex flex-col items-center justify-center gap-1 hover:text-[#FF3F6C] transition-colors hidden sm:flex">
-            <User className="h-5 w-5" />
-            <span className="text-[11px] font-bold">Profile</span>
-          </Link>
-          
-          <Link href="/my-looks" className="flex flex-col items-center justify-center gap-1 hover:text-[#FF3F6C] transition-colors relative">
-            <Heart className="h-5 w-5" />
-            <span className="text-[11px] font-bold hidden sm:block">Wishlist</span>
-            {state.wishlist.length > 0 && (
-              <span className="absolute -top-1.5 right-1 sm:-right-1.5 bg-[#FF3F6C] text-white text-[10px] font-bold font-mono h-4 w-4 rounded-full flex items-center justify-center">
-                {state.wishlist.length}
-              </span>
-            )}
-          </Link>
-          
-          <Link href="/bag" className="flex flex-col items-center justify-center gap-1 hover:text-[#FF3F6C] transition-colors relative">
-            <ShoppingBag className="h-5 w-5" />
-            <span className="text-[11px] font-bold hidden sm:block">Bag</span>
-            {state.bag.length > 0 && (
-              <span className="absolute -top-1.5 right-0 sm:-right-1.5 bg-[#FF3F6C] text-white text-[10px] font-bold font-mono h-4 w-4 rounded-full flex items-center justify-center">
-                {state.bag.reduce((acc, item) => acc + item.qty, 0)}
-              </span>
-            )}
-          </Link>
-        </div>
-      </div>
-
-      {/* Mobile Search - Visible only on mobile below the header */}
-      <div className="md:hidden px-4 pb-3">
-        <form onSubmit={handleSearch} className="flex items-center bg-[#F5F5F6] rounded-md px-3 py-2.5">
-          <Search className="h-4 w-4 text-gray-500 mr-2" />
-          <input 
-            type="text" 
-            placeholder="Search products..." 
-            className="bg-transparent border-none outline-none w-full text-sm text-[#282C3F] font-medium"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </form>
-      </div>
-
-      {/* Mobile Menu Drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-[100] bg-black/50" onClick={() => setMobileMenuOpen(false)}>
-          <div 
-            className="absolute top-0 left-0 bottom-0 w-4/5 max-w-sm bg-white shadow-xl flex flex-col"
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="p-4 border-b flex justify-between items-center bg-gray-50">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
-                  <User className="h-5 w-5 text-gray-500" />
-                </div>
-                <div>
-                  <div className="font-bold text-sm">FitCheck User</div>
-                  <Link href="/profile" className="text-xs text-[#FF3F6C]" onClick={() => setMobileMenuOpen(false)}>View Profile</Link>
-                </div>
-              </div>
-              <button onClick={() => setMobileMenuOpen(false)}>
-                <X className="h-6 w-6 text-gray-500" />
-              </button>
-            </div>
-            
-            <div className="flex-1 overflow-y-auto py-2">
-              <div className="px-4 py-3 font-bold text-xs text-gray-400 uppercase tracking-wider">Shop By Category</div>
-              {categories.map((cat) => (
-                <Link 
-                  key={cat} 
-                  href={`/search?c=${encodeURIComponent(cat)}`}
-                  className="block px-4 py-3 text-sm font-bold text-[#282C3F] hover:bg-gray-50"
-                  onClick={() => setMobileMenuOpen(false)}
+            <nav aria-label="Main" className="mr-auto hidden h-full items-center lg:flex">
+              <NavMenu label="Shop" links={CATEGORIES} />
+              {MAIN.map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  aria-current={location.startsWith(l.href) ? 'page' : undefined}
+                  className={cn(
+                    'px-3 text-[0.9375rem] font-medium whitespace-nowrap no-underline hover:underline',
+                    location.startsWith(l.href) && 'underline decoration-2',
+                  )}
                 >
-                  {cat}
+                  {l.label}
                 </Link>
               ))}
-              
-              <div className="border-t my-2"></div>
-              
-              <div className="px-4 py-3 font-bold text-xs text-gray-400 uppercase tracking-wider">GENZ</div>
-              <Link href="/hubs" className="block px-4 py-3 text-sm font-bold text-[#282C3F] hover:bg-gray-50" onClick={() => setMobileMenuOpen(false)}>
-                Style Hubs
-              </Link>
-              <Link href="/canvas" className="block px-4 py-3 text-sm font-bold text-[#282C3F] hover:bg-gray-50" onClick={() => setMobileMenuOpen(false)}>
-                Style Canvas
-              </Link>
-              <Link href="/companion" className="block px-4 py-3 text-sm font-bold text-[#282C3F] hover:bg-gray-50" onClick={() => setMobileMenuOpen(false)}>
-                AI Style Companion
-              </Link>
-              <Link href="/challenges" className="block px-4 py-3 text-sm font-bold text-[#282C3F] hover:bg-gray-50" onClick={() => setMobileMenuOpen(false)}>
-                Fashion Challenges
-              </Link>
-              <Link href="/collections" className="block px-4 py-3 text-sm font-bold text-[#282C3F] hover:bg-gray-50" onClick={() => setMobileMenuOpen(false)}>
-                Saved Collections
-              </Link>
-              <Link href="/my-looks" className="block px-4 py-3 text-sm font-bold text-[#282C3F] hover:bg-gray-50" onClick={() => setMobileMenuOpen(false)}>
-                My Looks
-              </Link>
+              <NavMenu label="Saved" links={SAVED} />
+            </nav>
 
-              <div className="border-t my-2"></div>
+            <div className="mr-2 hidden w-56 xl:block">{searchForm('nav-search', 'Search the catalog')}</div>
 
-              <Link href="/canvas" className="flex items-center gap-2 px-4 py-3 text-sm font-bold text-[#FF3F6C] hover:bg-gray-50" onClick={() => setMobileMenuOpen(false)}>
-                STYLE CANVAS {!location.startsWith('/canvas') && <span className="bg-[#FF3F6C] text-white text-[9px] font-black px-1.5 py-0.5 rounded-sm leading-none">NEW</span>}
-              </Link>
+            <Link href="/profile" aria-label="Profile" className="hidden size-11 place-content-center hover:bg-paper-4 sm:grid">
+              <User className="size-5" aria-hidden="true" />
+            </Link>
+            <Link href="/my-looks" aria-label={`Wishlist, ${state.wishlist.length} saved`} className="relative grid size-11 place-content-center hover:bg-paper-4">
+              <Heart className="size-5" aria-hidden="true" />
+              <Count n={state.wishlist.length} />
+            </Link>
+            <Link href="/bag" aria-label={`Bag, ${state.bag.reduce((acc, item) => acc + item.qty, 0)} items`} className="relative grid size-11 place-content-center hover:bg-paper-4">
+              <ShoppingBag className="size-5" aria-hidden="true" />
+              <Count n={state.bag.reduce((acc, item) => acc + item.qty, 0)} />
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-(--z-modal) bg-scrim lg:hidden" onClick={closeMenu}>
+          <div className="absolute inset-y-0 left-0 flex w-5/6 max-w-sm flex-col overflow-y-auto bg-paper-3 p-5" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <span className="poster text-[2rem]">FitCheck</span>
+              <button type="button" aria-label="Close menu" className="grid size-11 place-content-center" onClick={closeMenu}>
+                <X className="size-6" aria-hidden="true" />
+              </button>
+            </div>
+            <Link href="/profile" className="link mt-1 text-sm" onClick={closeMenu}>
+              {identity?.username ? `${identity.username}, view profile` : 'View profile'}
+            </Link>
+
+            <nav aria-label="Menu" className="mt-6 flex flex-col">
+              {MAIN.map((l) => (
+                <Link key={l.href} href={l.href} className="poster border-t border-rule-2 py-3 text-3xl no-underline" onClick={closeMenu}>
+                  {l.label}
+                </Link>
+              ))}
+              {SAVED.map((l) => (
+                <Link key={l.href} href={l.href} className="border-t border-rule-2 py-3 text-lg no-underline" onClick={closeMenu}>
+                  {l.label}
+                </Link>
+              ))}
+            </nav>
+
+            <div className="mt-6">{searchForm('menu-search', 'Search the catalog')}</div>
+            <div className="mt-4 flex flex-wrap gap-2 pb-6">
+              {CATEGORIES.map((c) => (
+                <Link key={c.href} href={c.href} className="chip min-h-11 no-underline" onClick={closeMenu}>
+                  {c.label}
+                </Link>
+              ))}
             </div>
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }
