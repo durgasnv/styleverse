@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-command way to run StyleVerse locally: installs deps, starts the API
+# One-command way to run FitCheck locally: installs deps, starts the API
 # server and the frontend dev server together, and opens the app in a browser.
 set -e
 set -m # give each backgrounded job its own process group, so cleanup can kill it and its children together
@@ -88,9 +88,9 @@ URL="http://localhost:$PORT_WEB"
 ) &
 
 echo ""
-echo "StyleVerse is starting at $URL — it'll open in your browser automatically."
+echo "FitCheck is starting at $URL — it'll open in your browser automatically."
 echo "Press Ctrl+C to stop everything."
 echo ""
 
-cd artifacts/styleverse
+cd artifacts/fitcheck
 PORT="$PORT_WEB" BASE_PATH=/ API_PROXY_PORT="$PORT_API" pnpm run dev

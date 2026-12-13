@@ -20,8 +20,8 @@ Rerunning is safe and idempotent — it regenerates `ingested-products.ts` from 
 
 `scripts/src/ingest-style-photos.ts` does three things per configured style folder:
 
-1. **Copies images** into `artifacts/styleverse/public/img/`, renamed to `<folder>-<slugified-filename>.<ext>` (e.g. `acubi-black-leather-boots.jpg`) so filenames can't collide across folders.
-2. **Generates product data** — one `Product` object per image, written to `artifacts/styleverse/src/data/ingested-products.ts` (a generated file, not hand-edited — it has a header comment saying so).
+1. **Copies images** into `artifacts/fitcheck/public/img/`, renamed to `<folder>-<slugified-filename>.<ext>` (e.g. `acubi-black-leather-boots.jpg`) so filenames can't collide across folders.
+2. **Generates product data** — one `Product` object per image, written to `artifacts/fitcheck/src/data/ingested-products.ts` (a generated file, not hand-edited — it has a header comment saying so).
 3. **Writes a CSV review sheet** to `scripts/out/style-ingest-review.csv` for a human to sanity-check before the data goes live.
 
 ### Style-to-hub mapping

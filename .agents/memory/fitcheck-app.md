@@ -1,9 +1,9 @@
 ---
-name: StyleVerse app architecture
-description: Key architecture decisions for the StyleVerse (Myntra-replica) e-commerce artifact at artifacts/styleverse.
+name: FitCheck app architecture
+description: Key architecture decisions for the FitCheck (Myntra-replica) e-commerce artifact at artifacts/fitcheck.
 ---
 
-StyleVerse (`artifacts/styleverse`, react-vite, previewPath `/`) is a Myntra-look-and-feel fashion e-commerce app plus social/AI styling features (Style Hubs, Style Canvas, AI Style Companion, Fashion Challenges, Saved Collections, My Looks).
+FitCheck (`artifacts/fitcheck`, react-vite, previewPath `/`) is a Myntra-look-and-feel fashion e-commerce app plus social/AI styling features (Style Hubs, Style Canvas, AI Style Companion, Fashion Challenges, Saved Collections, My Looks).
 
 - No backend/OpenAPI/DB was used. All product/hub/challenge data is static mock data seeded in the frontend; all user state (bag, wishlist, prefs, votes, saved looks, collections) lives in `localStorage`.
   **Why:** the spec only needed persistence of user prefs/local state, not multi-user shared data, so a backend added no value and would have slowed first-build delivery.

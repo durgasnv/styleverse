@@ -1,4 +1,4 @@
-# StyleVerse
+# FitCheck
 
 Theme 3: **Fashion is Identity**.
 
@@ -10,9 +10,9 @@ The challenge focuses on reimagining Myntra as more than an e-commerce platform 
 
 ## Our Approach
 
-StyleVerse transforms Myntra into a **social fashion ecosystem** where users don't just shop — they **discover trends, build outfits, see themselves in them with AI try-on, get group feedback in real time, and follow a personal AI style companion.**
+FitCheck transforms Myntra into a **social fashion ecosystem** where users don't just shop — they **discover trends, build outfits, see themselves in them with AI try-on, get group feedback in real time, and follow a personal AI style companion.**
 
-Rather than replacing the existing Myntra experience, StyleVerse extends it with community-driven fashion discovery, real-time collaboration, and AI-assisted styling — backed by a real Node/MongoDB API, not mocked local state.
+Rather than replacing the existing Myntra experience, FitCheck extends it with community-driven fashion discovery, real-time collaboration, and AI-assisted styling — backed by a real Node/MongoDB API, not mocked local state.
 
 | Theme Requirement | Our Features |
 |-------------------|--------------|
@@ -42,14 +42,14 @@ Demo Video => https://drive.google.com/drive/folders/1-2bF7BWoxl1n1H0g_z8cVHZXXV
 
 ## Tech Stack
 
-- **Frontend**: React + Vite (`artifacts/styleverse`)
+- **Frontend**: React + Vite (`artifacts/fitcheck`)
 - **API server**: Express + Socket.IO (`artifacts/api-server`)
 - **Database**: MongoDB via Mongoose (`lib/db`)
 - **AI**: OpenRouter — Gemini 2.5 Flash Image for virtual try-on, plus the Style Companion's mentor tip
 - **Real-time**: Socket.IO/WebSockets for live group voting and reactions
 - **Monorepo**: pnpm workspaces + Turborepo-style package layout
 
-See `artifacts/styleverse/architecture-diagram.svg` for the high-level architecture.
+See `artifacts/fitcheck/architecture-diagram.svg` for the high-level architecture.
 
 ---
 

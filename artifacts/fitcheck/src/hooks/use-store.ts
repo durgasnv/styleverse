@@ -51,7 +51,7 @@ let stateCache: AppState | null = null;
 const loadState = (): AppState => {
   if (stateCache) return stateCache;
   try {
-    const saved = localStorage.getItem('styleverse_state');
+    const saved = localStorage.getItem('fitcheck_state');
     if (saved) {
       const parsed = JSON.parse(saved) as Partial<AppState>;
       // Merge with defaults so fields added in later builds (e.g. a new
@@ -73,7 +73,7 @@ const loadState = (): AppState => {
 const saveState = (newState: AppState) => {
   stateCache = newState;
   try {
-    localStorage.setItem('styleverse_state', JSON.stringify(newState));
+    localStorage.setItem('fitcheck_state', JSON.stringify(newState));
   } catch (e) {
     console.error('Failed to save state', e);
   }

@@ -6,7 +6,7 @@
 
 **Architecture:** MongoDB/Mongoose model extended with real vote/submission fields; two new hand-rolled Express routes (submit entry, vote) following the existing `looks.ts`/`voting.ts` pattern; the existing generated `GET /challenges` list endpoint extended via OpenAPI + codegen to carry the new fields; frontend gets a card-grid list page, a new `/challenges/:id` detail page, and two new modals, all wired through React Query.
 
-**Tech Stack:** Express + Mongoose (api-server), React + wouter + TanStack Query + Tailwind + shadcn/ui (styleverse), OpenAPI + orval codegen (lib/api-spec, lib/api-zod, lib/api-client-react).
+**Tech Stack:** Express + Mongoose (api-server), React + wouter + TanStack Query + Tailwind + shadcn/ui (fitcheck), OpenAPI + orval codegen (lib/api-spec, lib/api-zod, lib/api-client-react).
 
 ## Global Constraints
 
@@ -209,7 +209,7 @@ git commit -m "feat(db): add creatorId/voteCount/votedBy/totalPrice/submittedAt/
 ### Task 3: Update `mock-data.ts` types and seed content
 
 **Files:**
-- Modify: `artifacts/styleverse/src/data/mock-data.ts`
+- Modify: `artifacts/fitcheck/src/data/mock-data.ts`
 
 **Interfaces:**
 - Produces: exported `ChallengeEntry` interface (newly named/exported) and updated `Challenge` interface, plus updated `MOCK_CHALLENGES` — consumed by every frontend file that imports `Challenge`/`ChallengeEntry`/`MOCK_CHALLENGES` (Task 4's reseed, and all of Tasks 7–11's components).
@@ -271,7 +271,7 @@ export const MOCK_CHALLENGES: Challenge[] = [
     title: "Outfit Under ₹1500",
     description: "Put together a full cohesive look without breaking the bank. Shoes included!",
     prizeText: "Win ₹5000 Myntra Credit",
-    rules: "One entry per person. All items must be currently available on StyleVerse. Judged on cost, cohesion, and creativity — winner announced when the challenge ends.",
+    rules: "One entry per person. All items must be currently available on FitCheck. Judged on cost, cohesion, and creativity — winner announced when the challenge ends.",
     endsAt: new Date(Date.now() + 86400000 * 2).toISOString(),
     entries: [
       {
@@ -321,7 +321,7 @@ export const MOCK_CHALLENGES: Challenge[] = [
 - [ ] **Step 3: Typecheck**
 
 ```bash
-pnpm --filter styleverse run typecheck
+pnpm --filter fitcheck run typecheck
 ```
 
 Expected: passes. If any other file errors on `baseVoteCount` not existing, that's expected — later tasks (7 onward) remove those usages.
@@ -329,7 +329,7 @@ Expected: passes. If any other file errors on `baseVoteCount` not existing, that
 - [ ] **Step 4: Commit**
 
 ```bash
-git add artifacts/styleverse/src/data/mock-data.ts
+git add artifacts/fitcheck/src/data/mock-data.ts
 git commit -m "feat(data): update Challenge/ChallengeEntry mock data for real voting and submissions"
 ```
 
@@ -532,8 +532,8 @@ git commit -m "feat(api-server): add submit-entry and vote routes for challenges
 ### Task 6: Frontend API layer for submit/vote mutations
 
 **Files:**
-- Create: `artifacts/styleverse/src/lib/challenges-api.ts`
-- Create: `artifacts/styleverse/src/hooks/use-challenge-actions.ts`
+- Create: `artifacts/fitcheck/src/lib/challenges-api.ts`
+- Create: `artifacts/fitcheck/src/hooks/use-challenge-actions.ts`
 
 **Interfaces:**
 - Consumes: `getListChallengesQueryKey` from `@workspace/api-client-react`.
@@ -541,7 +541,7 @@ git commit -m "feat(api-server): add submit-entry and vote routes for challenges
 
 - [ ] **Step 1: Write the fetch wrappers**
 
-Create `artifacts/styleverse/src/lib/challenges-api.ts`:
+Create `artifacts/fitcheck/src/lib/challenges-api.ts`:
 
 ```ts
 export async function submitChallengeEntry(
@@ -571,7 +571,7 @@ export async function voteChallengeEntry(challengeId: string, entryId: string, v
 
 - [ ] **Step 2: Write the mutation hooks**
 
-Create `artifacts/styleverse/src/hooks/use-challenge-actions.ts`:
+Create `artifacts/fitcheck/src/hooks/use-challenge-actions.ts`:
 
 ```ts
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -604,7 +604,7 @@ export function useVoteChallengeEntry(challengeId: string) {
 - [ ] **Step 3: Typecheck**
 
 ```bash
-pnpm --filter styleverse run typecheck
+pnpm --filter fitcheck run typecheck
 ```
 
 Expected: passes.
@@ -612,8 +612,8 @@ Expected: passes.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add artifacts/styleverse/src/lib/challenges-api.ts artifacts/styleverse/src/hooks/use-challenge-actions.ts
-git commit -m "feat(styleverse): add submit/vote mutation hooks for challenges"
+git add artifacts/fitcheck/src/lib/challenges-api.ts artifacts/fitcheck/src/hooks/use-challenge-actions.ts
+git commit -m "feat(fitcheck): add submit/vote mutation hooks for challenges"
 ```
 
 ---
@@ -621,15 +621,15 @@ git commit -m "feat(styleverse): add submit/vote mutation hooks for challenges"
 ### Task 7: Add `useChallenge` and `useVotedEntries` hooks
 
 **Files:**
-- Modify: `artifacts/styleverse/src/hooks/use-catalog.ts`
-- Create: `artifacts/styleverse/src/hooks/use-voted-entries.ts`
+- Modify: `artifacts/fitcheck/src/hooks/use-catalog.ts`
+- Create: `artifacts/fitcheck/src/hooks/use-voted-entries.ts`
 
 **Interfaces:**
 - Produces: `useChallenge(id: string | undefined): { challenge: Challenge | undefined, isLoading: boolean, error: unknown }` and `useVotedEntries(): { hasVoted: (entryId: string) => boolean, markVoted: (entryId: string) => void }` — consumed by Tasks 10 and 11.
 
 - [ ] **Step 1: Add `useChallenge` to `use-catalog.ts`**
 
-Append to `artifacts/styleverse/src/hooks/use-catalog.ts` (after the existing `useChallenges` function):
+Append to `artifacts/fitcheck/src/hooks/use-catalog.ts` (after the existing `useChallenges` function):
 
 ```ts
 export function useChallenge(id: string | undefined) {
@@ -643,12 +643,12 @@ export function useChallenge(id: string | undefined) {
 
 `votedBy` is deliberately never sent to the client (server-enforced via the 409 in Task 5), so the UI needs its own lightweight, client-only record of "which entries did *I* click vote on in this browser" purely to drive button state (pink/voted vs gray/not-voted) — it's a UX hint, not the source of truth for the vote count or for enforcement.
 
-Create `artifacts/styleverse/src/hooks/use-voted-entries.ts`:
+Create `artifacts/fitcheck/src/hooks/use-voted-entries.ts`:
 
 ```ts
 import { useState, useCallback } from 'react';
 
-const KEY = 'styleverse_voted_entries';
+const KEY = 'fitcheck_voted_entries';
 
 function loadVoted(): Set<string> {
   try {
@@ -680,7 +680,7 @@ export function useVotedEntries() {
 - [ ] **Step 3: Typecheck**
 
 ```bash
-pnpm --filter styleverse run typecheck
+pnpm --filter fitcheck run typecheck
 ```
 
 Expected: passes.
@@ -688,8 +688,8 @@ Expected: passes.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add artifacts/styleverse/src/hooks/use-catalog.ts artifacts/styleverse/src/hooks/use-voted-entries.ts
-git commit -m "feat(styleverse): add useChallenge and useVotedEntries hooks"
+git add artifacts/fitcheck/src/hooks/use-catalog.ts artifacts/fitcheck/src/hooks/use-voted-entries.ts
+git commit -m "feat(fitcheck): add useChallenge and useVotedEntries hooks"
 ```
 
 ---
@@ -697,8 +697,8 @@ git commit -m "feat(styleverse): add useChallenge and useVotedEntries hooks"
 ### Task 8: Rewrite the Challenges list page as a card grid
 
 **Files:**
-- Modify: `artifacts/styleverse/src/pages/challenges.tsx`
-- Modify: `artifacts/styleverse/src/hooks/use-store.ts`
+- Modify: `artifacts/fitcheck/src/pages/challenges.tsx`
+- Modify: `artifacts/fitcheck/src/hooks/use-store.ts`
 
 **Interfaces:**
 - Consumes: `useChallenges`, `useProducts` (from `use-catalog.ts`); `SubmitLookModal` (Task 9 — this task references it, Task 9 creates it; if executed out of order, stub it temporarily or do Task 9 first).
@@ -706,7 +706,7 @@ git commit -m "feat(styleverse): add useChallenge and useVotedEntries hooks"
 
 - [ ] **Step 1: Remove the dead local vote state from `use-store.ts`**
 
-In `artifacts/styleverse/src/hooks/use-store.ts`:
+In `artifacts/fitcheck/src/hooks/use-store.ts`:
 
 Remove `challengeVotes: Record<string, boolean>; // entryId -> voted` from the `AppState` interface.
 
@@ -727,7 +727,7 @@ Remove `voteChallenge,` from the hook's returned object.
 
 - [ ] **Step 2: Rewrite `challenges.tsx`**
 
-Replace the full contents of `artifacts/styleverse/src/pages/challenges.tsx` with:
+Replace the full contents of `artifacts/fitcheck/src/pages/challenges.tsx` with:
 
 ```tsx
 import { useState } from 'react';
@@ -754,7 +754,7 @@ export default function Challenges() {
         <h1 className="font-heading font-black text-3xl md:text-4xl uppercase tracking-tight text-[#282C3F] mb-3">
           Fashion Challenges
         </h1>
-        <p className="text-gray-500">Compete with your saved looks, vote for your favorites, and win exclusive prizes and StyleVerse badges.</p>
+        <p className="text-gray-500">Compete with your saved looks, vote for your favorites, and win exclusive prizes and FitCheck badges.</p>
       </div>
 
       {isLoading ? (
@@ -848,7 +848,7 @@ export default function Challenges() {
 - [ ] **Step 3: Typecheck**
 
 ```bash
-pnpm --filter styleverse run typecheck
+pnpm --filter fitcheck run typecheck
 ```
 
 Expected: fails at this point only on the missing `../components/SubmitLookModal` module — that's expected, Task 9 creates it. If any other error appears, fix it before continuing.
@@ -856,8 +856,8 @@ Expected: fails at this point only on the missing `../components/SubmitLookModal
 - [ ] **Step 4: Commit**
 
 ```bash
-git add artifacts/styleverse/src/pages/challenges.tsx artifacts/styleverse/src/hooks/use-store.ts
-git commit -m "feat(styleverse): rewrite Challenges list page as a card grid with real vote counts"
+git add artifacts/fitcheck/src/pages/challenges.tsx artifacts/fitcheck/src/hooks/use-store.ts
+git commit -m "feat(fitcheck): rewrite Challenges list page as a card grid with real vote counts"
 ```
 
 ---
@@ -865,7 +865,7 @@ git commit -m "feat(styleverse): rewrite Challenges list page as a card grid wit
 ### Task 9: Build `SubmitLookModal`
 
 **Files:**
-- Create: `artifacts/styleverse/src/components/SubmitLookModal.tsx`
+- Create: `artifacts/fitcheck/src/components/SubmitLookModal.tsx`
 
 **Interfaces:**
 - Consumes: `useIdentity` (`hooks/use-identity.ts`), `useLooks` (`hooks/use-looks.ts`), `useProducts` (`hooks/use-catalog.ts`), `useSubmitChallengeEntry` (`hooks/use-challenge-actions.ts`), `useToast` (`hooks/use-toast.ts`), `Dialog`/`DialogContent`/`DialogHeader`/`DialogTitle` (`components/ui/dialog.tsx`).
@@ -873,7 +873,7 @@ git commit -m "feat(styleverse): rewrite Challenges list page as a card grid wit
 
 - [ ] **Step 1: Write the component**
 
-Create `artifacts/styleverse/src/components/SubmitLookModal.tsx`:
+Create `artifacts/fitcheck/src/components/SubmitLookModal.tsx`:
 
 ```tsx
 import { useState } from 'react';
@@ -979,7 +979,7 @@ export function SubmitLookModal({
 - [ ] **Step 2: Typecheck**
 
 ```bash
-pnpm --filter styleverse run typecheck
+pnpm --filter fitcheck run typecheck
 ```
 
 Expected: passes (this resolves the missing-module error from Task 8, Step 3).
@@ -987,8 +987,8 @@ Expected: passes (this resolves the missing-module error from Task 8, Step 3).
 - [ ] **Step 3: Commit**
 
 ```bash
-git add artifacts/styleverse/src/components/SubmitLookModal.tsx
-git commit -m "feat(styleverse): add SubmitLookModal for entering saved looks into challenges"
+git add artifacts/fitcheck/src/components/SubmitLookModal.tsx
+git commit -m "feat(fitcheck): add SubmitLookModal for entering saved looks into challenges"
 ```
 
 ---
@@ -996,8 +996,8 @@ git commit -m "feat(styleverse): add SubmitLookModal for entering saved looks in
 ### Task 10: Build the Challenge Details page and wire up routing
 
 **Files:**
-- Create: `artifacts/styleverse/src/pages/challenge-detail.tsx`
-- Modify: `artifacts/styleverse/src/App.tsx`
+- Create: `artifacts/fitcheck/src/pages/challenge-detail.tsx`
+- Modify: `artifacts/fitcheck/src/App.tsx`
 
 **Interfaces:**
 - Consumes: `useChallenge`, `useProducts` (`use-catalog.ts`), `useIdentity`, `useVoteChallengeEntry`, `useVotedEntries`, `SubmitLookModal` (Task 9), `SubmissionDetailModal` (Task 11 — referenced here, created there; if executing strictly in order, do Task 11 before finishing this task's typecheck, or accept a transient missing-module error same as Task 8/9).
@@ -1005,7 +1005,7 @@ git commit -m "feat(styleverse): add SubmitLookModal for entering saved looks in
 
 - [ ] **Step 1: Write the page**
 
-Create `artifacts/styleverse/src/pages/challenge-detail.tsx`:
+Create `artifacts/fitcheck/src/pages/challenge-detail.tsx`:
 
 ```tsx
 import { useState } from 'react';
@@ -1205,7 +1205,7 @@ Add the route (right after the existing `/challenges` route):
 - [ ] **Step 3: Typecheck**
 
 ```bash
-pnpm --filter styleverse run typecheck
+pnpm --filter fitcheck run typecheck
 ```
 
 Expected: fails only on the missing `../components/SubmissionDetailModal` module — expected until Task 11. Any other error must be fixed before continuing.
@@ -1213,8 +1213,8 @@ Expected: fails only on the missing `../components/SubmissionDetailModal` module
 - [ ] **Step 4: Commit**
 
 ```bash
-git add artifacts/styleverse/src/pages/challenge-detail.tsx artifacts/styleverse/src/App.tsx
-git commit -m "feat(styleverse): add Challenge Details page at /challenges/:id"
+git add artifacts/fitcheck/src/pages/challenge-detail.tsx artifacts/fitcheck/src/App.tsx
+git commit -m "feat(fitcheck): add Challenge Details page at /challenges/:id"
 ```
 
 ---
@@ -1222,7 +1222,7 @@ git commit -m "feat(styleverse): add Challenge Details page at /challenges/:id"
 ### Task 11: Build `SubmissionDetailModal`
 
 **Files:**
-- Create: `artifacts/styleverse/src/components/SubmissionDetailModal.tsx`
+- Create: `artifacts/fitcheck/src/components/SubmissionDetailModal.tsx`
 
 **Interfaces:**
 - Consumes: `useProducts` (`use-catalog.ts`), `useIdentity`, `useStore` (for `toggleWishlist`), `useVoteChallengeEntry`, `useVotedEntries`, `createVotingRoom` (`lib/voting-api.ts`), `useToast`, `useLocation` (wouter), `Dialog`/`DialogContent`.
@@ -1230,7 +1230,7 @@ git commit -m "feat(styleverse): add Challenge Details page at /challenges/:id"
 
 - [ ] **Step 1: Write the component**
 
-Create `artifacts/styleverse/src/components/SubmissionDetailModal.tsx`:
+Create `artifacts/fitcheck/src/components/SubmissionDetailModal.tsx`:
 
 ```tsx
 import { useLocation } from 'wouter';
@@ -1367,7 +1367,7 @@ export function SubmissionDetailModal({
 - [ ] **Step 2: Typecheck**
 
 ```bash
-pnpm --filter styleverse run typecheck
+pnpm --filter fitcheck run typecheck
 ```
 
 Expected: passes (resolves the missing-module error from Task 10, Step 3).
@@ -1375,8 +1375,8 @@ Expected: passes (resolves the missing-module error from Task 10, Step 3).
 - [ ] **Step 3: Commit**
 
 ```bash
-git add artifacts/styleverse/src/components/SubmissionDetailModal.tsx
-git commit -m "feat(styleverse): add SubmissionDetailModal with itemized products, vote, save, and share"
+git add artifacts/fitcheck/src/components/SubmissionDetailModal.tsx
+git commit -m "feat(fitcheck): add SubmissionDetailModal with itemized products, vote, save, and share"
 ```
 
 ---
@@ -1393,7 +1393,7 @@ git commit -m "feat(styleverse): add SubmissionDetailModal with itemized product
 pnpm run typecheck
 ```
 
-Expected: passes with zero errors across `lib/*`, `api-server`, `styleverse`, and `scripts`.
+Expected: passes with zero errors across `lib/*`, `api-server`, `fitcheck`, and `scripts`.
 
 - [ ] **Step 2: Manual end-to-end pass**
 
@@ -1409,7 +1409,7 @@ Use the `run` skill (or `./run.sh`) to launch the app, then in the browser:
 
 ```bash
 git add -A
-git commit -m "fix(styleverse): address issues found in end-to-end verification"
+git commit -m "fix(fitcheck): address issues found in end-to-end verification"
 ```
 
 (Skip this step entirely if no fixes were needed.)

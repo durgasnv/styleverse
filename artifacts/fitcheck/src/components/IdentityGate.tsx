@@ -32,7 +32,7 @@ export function IdentityGate() {
         <div className="w-14 h-14 rounded-full bg-gradient-to-br from-purple-600 to-indigo-600 flex items-center justify-center mx-auto mb-4">
           <Sparkles className="h-6 w-6 text-white" />
         </div>
-        <h2 className="font-heading font-black text-xl text-[#282C3F] mb-2">Welcome to StyleVerse</h2>
+        <h2 className="font-heading font-black text-xl text-[#282C3F] mb-2">Welcome to FitCheck</h2>
         <p className="text-sm text-gray-500 mb-6">
           Pick a display name — it's how you'll show up when you save looks, vote, and share.
         </p>

@@ -3,7 +3,7 @@ import { useLocation } from 'wouter';
 import { Button } from './ui/button';
 import { ShieldAlert } from 'lucide-react';
 
-const KEY = 'styleverse_age_ack';
+const KEY = 'fitcheck_age_ack';
 
 export function hasAgeAck(): boolean {
   try {
@@ -34,7 +34,7 @@ export function AgeGate({ onConfirm }: { onConfirm: () => void }) {
             You need to be 18 or older to view this voting room.
           </p>
           <Button onClick={() => setLocation('/')} className="w-full bg-[#282C3F] hover:bg-black text-white">
-            Back to StyleVerse
+            Back to FitCheck
           </Button>
         </div>
       </div>

@@ -29,7 +29,7 @@ export default function Profile() {
                 <User className="h-8 w-8 text-gray-400" />
               </div>
               <div>
-                <h2 className="font-bold text-[#282C3F]">{identity?.username ?? 'StyleVerse User'}</h2>
+                <h2 className="font-bold text-[#282C3F]">{identity?.username ?? 'FitCheck User'}</h2>
                 <p className="text-xs text-gray-500">This name is shown when you save looks, vote, and share.</p>
               </div>
             </div>

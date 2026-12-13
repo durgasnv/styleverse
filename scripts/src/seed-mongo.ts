@@ -5,7 +5,7 @@
 // Usage: MONGODB_URI=<connection string> pnpm --filter @workspace/scripts run seed-mongo
 
 import { connectDB, ProductModel, HubModel, ChallengeModel } from "@workspace/db";
-import { MOCK_PRODUCTS, MOCK_HUBS, MOCK_CHALLENGES } from "../../artifacts/styleverse/src/data/mock-data";
+import { MOCK_PRODUCTS, MOCK_HUBS, MOCK_CHALLENGES } from "../../artifacts/fitcheck/src/data/mock-data";
 
 async function main() {
   await connectDB();

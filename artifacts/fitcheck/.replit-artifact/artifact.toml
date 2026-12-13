@@ -1,8 +1,8 @@
 kind = "web"
 previewPath = "/"
-title = "StyleVerse"
+title = "FitCheck"
 version = "1.0.0"
-id = "artifacts/styleverse"
+id = "artifacts/fitcheck"
 router = "path"
 
 [[services]]
@@ -11,12 +11,12 @@ paths = [ "/" ]
 localPort = 20978
 
 [services.development]
-run = "pnpm --filter @workspace/styleverse run dev"
+run = "pnpm --filter @workspace/fitcheck run dev"
 
 [services.production]
-build = [ "pnpm", "--filter", "@workspace/styleverse", "run", "build" ]
+build = [ "pnpm", "--filter", "@workspace/fitcheck", "run", "build" ]
 serve = "static"
-publicDir = "artifacts/styleverse/dist/public"
+publicDir = "artifacts/fitcheck/dist/public"
 
 [[services.production.rewrites]]
 from = "/*"

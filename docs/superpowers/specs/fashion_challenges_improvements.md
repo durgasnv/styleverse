@@ -29,7 +29,7 @@ Out of scope (explicitly deferred, not faked):
 
 ## Data model changes
 
-`Challenge` (`api-server/src/models/challenge.ts`, `styleverse/src/data/mock-data.ts`, `lib/api-spec/openapi.yaml`):
+`Challenge` (`api-server/src/models/challenge.ts`, `fitcheck/src/data/mock-data.ts`, `lib/api-spec/openapi.yaml`):
 
 ```ts
 interface Challenge {

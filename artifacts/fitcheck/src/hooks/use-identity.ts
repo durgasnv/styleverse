@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 
-const KEY = 'styleverse_identity';
+const KEY = 'fitcheck_identity';
 
 export interface Identity {
   userId: string;

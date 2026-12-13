@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-const KEY = 'styleverse_voted_entries';
-const CHANGE_EVENT = 'styleverse:voted-entries-changed';
+const KEY = 'fitcheck_voted_entries';
+const CHANGE_EVENT = 'fitcheck:voted-entries-changed';
 
 function loadVoted(): Set<string> {
   try {

@@ -43,7 +43,7 @@ export function Navbar() {
             <path d="M6 26L20 4L28 8L14 30Z" fill="url(#logo-gradient)"/>
             <path d="M4 12L12 4L26 22L18 30Z" fill="#FF3F6C" opacity="0.8" style={{mixBlendMode: "multiply"}}/>
           </svg>
-          <span className="font-heading font-black text-xl tracking-tight hidden sm:block text-[#282C3F]">StyleVerse</span>
+          <span className="font-heading font-black text-xl tracking-tight hidden sm:block text-[#282C3F]">FitCheck</span>
         </Link>
 
         {/* Desktop Nav */}
@@ -167,7 +167,7 @@ export function Navbar() {
                   <User className="h-5 w-5 text-gray-500" />
                 </div>
                 <div>
-                  <div className="font-bold text-sm">StyleVerse User</div>
+                  <div className="font-bold text-sm">FitCheck User</div>
                   <Link href="/profile" className="text-xs text-[#FF3F6C]" onClick={() => setMobileMenuOpen(false)}>View Profile</Link>
                 </div>
               </div>

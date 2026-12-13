@@ -63,7 +63,7 @@ export default function Home() {
               <div className="bg-white rounded-full px-1 py-1 flex items-center shadow-sm border border-gray-100 pl-4 pr-1">
                 <span className="text-xs font-bold text-gray-500 uppercase tracking-wider mr-3">Coupon Code</span>
                 <div className="bg-[#FF3F6C] text-white font-mono font-bold text-sm px-4 py-1.5 rounded-full border border-dashed border-white">
-                  STYLEVERSE25
+                  FITCHECK25
                 </div>
               </div>
               <p className="text-[10px] sm:text-xs text-gray-500 mt-2 font-medium">On Your First Order | T&C Apply</p>
@@ -76,7 +76,7 @@ export default function Home() {
           </div>
         </div>
 
-        {/* StyleVerse Teaser Strip */}
+        {/* FitCheck Teaser Strip */}
         <Link href="/hubs" className="bg-gradient-to-r from-purple-900 via-indigo-900 to-[#282C3F] text-white py-3 px-4 flex items-center justify-between group cursor-pointer mb-0">
           <div className="flex items-center gap-3">
             <div className="bg-white/20 p-1.5 rounded-md text-yellow-300">

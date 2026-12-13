@@ -82,7 +82,7 @@ async function describeGarment(apiKey: string, garment: TryOnGarment): Promise<s
 const CACHE_TTL_MS = 20 * 60_000;
 const CACHE_MAX_ENTRIES = 50;
 
-// Keep in sync with GarmentRegion in artifacts/styleverse/src/lib/garment-region.ts
+// Keep in sync with GarmentRegion in artifacts/fitcheck/src/lib/garment-region.ts
 type GarmentRegion = "top" | "bottom" | "dress" | "outerwear" | "footwear" | "accessory";
 const GARMENT_REGIONS = new Set<GarmentRegion>(["top", "bottom", "dress", "outerwear", "footwear", "accessory"]);
 

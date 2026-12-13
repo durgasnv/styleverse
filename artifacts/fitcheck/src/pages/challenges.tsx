@@ -22,7 +22,7 @@ export default function Challenges() {
         <h1 className="font-heading font-black text-3xl md:text-4xl uppercase tracking-tight text-[#282C3F] mb-3">
           Fashion Challenges
         </h1>
-        <p className="text-gray-500">Compete with your saved looks, vote for your favorites, and win exclusive prizes and StyleVerse badges.</p>
+        <p className="text-gray-500">Compete with your saved looks, vote for your favorites, and win exclusive prizes and FitCheck badges.</p>
       </div>
 
       {isLoading ? (

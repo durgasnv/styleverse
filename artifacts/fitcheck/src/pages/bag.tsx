@@ -21,7 +21,7 @@ export default function Bag() {
   }).filter(item => item.product !== undefined) as (typeof state.bag[0] & { product: typeof products[0] })[];
 
   const handleApplyPromo = () => {
-    if (promoCode.toUpperCase() === 'MYNTRA500' || promoCode.toUpperCase() === 'STYLEVERSE') {
+    if (promoCode.toUpperCase() === 'MYNTRA500' || promoCode.toUpperCase() === 'FITCHECK') {
       setAppliedPromo(promoCode.toUpperCase());
     } else {
       alert("Invalid Promo Code. Try 'MYNTRA500'");

@@ -23,7 +23,7 @@ export interface RecentTryOnResult {
 
 // Purely a client-side "recently tried on" gallery — browser-local, capped
 // small since results are base64 data URLs and localStorage has a low quota.
-const RECENT_RESULTS_KEY = 'styleverse:recent-tryons';
+const RECENT_RESULTS_KEY = 'fitcheck:recent-tryons';
 const MAX_RECENT_RESULTS = 6;
 
 function loadRecentResults(): RecentTryOnResult[] {
