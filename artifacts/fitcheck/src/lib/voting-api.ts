@@ -1,3 +1,5 @@
+import { request } from './request';
+
 export interface VotingRoom {
   id: string;
   productIds: string[];
@@ -23,23 +25,17 @@ export interface Comment {
   updatedAt: string;
 }
 
-export async function createVotingRoom(params: {
+export function createVotingRoom(params: {
   productIds: string[];
   outfitId?: string;
   tryOnImage?: string;
   creatorLabel?: string;
   creatorVoterId: string;
 }): Promise<VotingRoom> {
-  const res = await fetch('/api/voting/rooms', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(params),
-  });
-  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || `Failed to create voting room (${res.status})`);
-  return res.json();
+  return request('/api/voting/rooms', { method: 'POST', json: params });
 }
 
-export async function fetchVotingRoom(roomId: string, voterId: string): Promise<{
+export function fetchVotingRoom(roomId: string, voterId: string): Promise<{
   room: VotingRoom;
   tally: Tally;
   totalVoters: number;
@@ -48,7 +44,5 @@ export async function fetchVotingRoom(roomId: string, voterId: string): Promise<
   myComment: string | null;
   isCreator: boolean;
 }> {
-  const res = await fetch(`/api/voting/rooms/${roomId}?voterId=${encodeURIComponent(voterId)}`);
-  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || `Failed to load voting room (${res.status})`);
-  return res.json();
+  return request(`/api/voting/rooms/${roomId}?voterId=${encodeURIComponent(voterId)}`);
 }

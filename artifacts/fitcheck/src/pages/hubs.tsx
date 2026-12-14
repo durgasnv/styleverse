@@ -1,13 +1,15 @@
 import { useHubs } from '../hooks/use-catalog';
 import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
-import { PageLoading } from '../components/PageState';
+import { PageError, PageLoading } from '../components/PageState';
 
 // One tilted sheet per row of three; the rest sit square on the board.
 const TILT = ['-rotate-[0.8deg]', '', '', '', 'rotate-[0.8deg]', '', '', '', '-rotate-[0.6deg]'];
 
 export default function Hubs() {
-  const { hubs, isLoading } = useHubs();
+  const { hubs, isLoading, error, refetch } = useHubs();
+
+  if (error && hubs.length === 0) return <PageError onRetry={() => refetch()} />;
 
   return (
     <div className="container pt-4 pb-(--section-gap)">

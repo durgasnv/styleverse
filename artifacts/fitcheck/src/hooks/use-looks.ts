@@ -6,13 +6,13 @@ function looksQueryKey(userId: string | undefined) {
 }
 
 export function useLooks(userId: string | undefined) {
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: looksQueryKey(userId),
     queryFn: () => fetchLooks(userId as string),
     enabled: !!userId,
   });
 
-  return { looks: (data ?? []) as Look[], isLoading, error };
+  return { looks: (data ?? []) as Look[], isLoading, error, refetch };
 }
 
 export function useSaveLook(userId: string | undefined) {

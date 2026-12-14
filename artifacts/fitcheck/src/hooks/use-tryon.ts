@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { toDataUrl } from '@/lib/image-utils';
+import { request } from '@/lib/request';
 import type { GarmentRegion } from '@/lib/garment-region';
 
 export type BaseImage = { type: 'preset'; id: string; src: string } | { type: 'upload'; src: string };
@@ -93,21 +94,13 @@ export function useTryOn() {
           Promise.all(capped.map((g) => toDataUrl(g.image))),
         ]);
 
-        const res = await fetch('/api/tryon/generate', {
+        const data = await request<{ image: string; fitNote?: string }>('/api/tryon/generate', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+          json: {
             baseImage: baseDataUrl,
             garments: capped.map((g, i) => ({ name: g.name, image: garmentDataUrls[i], region: g.region })),
-          }),
+          },
         });
-
-        if (!res.ok) {
-          const body = await res.json().catch(() => null);
-          throw new Error(body?.error || `Request failed (${res.status})`);
-        }
-
-        const data = (await res.json()) as { image: string; fitNote?: string };
         setResultImage(data.image);
         setFitNote(data.fitNote ?? null);
         setRecentResults((prev) => {

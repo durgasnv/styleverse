@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { Router, type IRouter } from "express";
+import { logger } from "../lib/logger";
 import { createRateLimiter } from "../lib/rate-limit";
 
 const router: IRouter = Router();
@@ -250,7 +251,8 @@ The following items should be added: ${garmentNames}, each described below with 
 router.post("/tryon/generate", createRateLimiter({ windowMs: 5 * 60_000, max: 8 }), async (req, res) => {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
-    res.status(500).json({ error: "OPENROUTER_API_KEY must be set. Did you forget to provision it?" });
+    logger.error("OPENROUTER_API_KEY must be set for AI try-on to work");
+    res.status(503).json({ error: "AI try-on isn’t available right now." });
     return;
   }
 

@@ -10,11 +10,11 @@ import { createVotingRoom } from '../lib/voting-api';
 import type { Look } from '../lib/looks-api';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { PageLoading } from '../components/PageState';
+import { PageError, PageLoading } from '../components/PageState';
 
 export default function MyLooks() {
   const identity = useIdentity();
-  const { looks, isLoading } = useLooks(identity?.userId);
+  const { looks, isLoading, error, refetch } = useLooks(identity?.userId);
   const deleteLook = useDeleteLook(identity?.userId);
   const { products: allProducts } = useProducts();
   const [, setLocation] = useLocation();
@@ -38,6 +38,8 @@ export default function MyLooks() {
       setSharingLookId(null);
     }
   };
+
+  if (error && looks.length === 0) return <PageError onRetry={() => refetch()} />;
 
   return (
     <div className="container pt-2 pb-(--section-gap-s)">

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 
 export function PageLoading() {
@@ -15,5 +16,14 @@ export function PageEmpty({ title, children, action, as: Head = 'h1' }: { title:
         {action && <div className="mt-8 flex flex-wrap gap-4">{action}</div>}
       </div>
     </div>
+  );
+}
+
+/** The server couldn't be reached. Never shown as "nothing here", which would be untrue. */
+export function PageError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <PageEmpty title="We can’t load this" action={<Button onClick={onRetry}>Try again</Button>}>
+      FitCheck isn’t responding right now. Check your connection, or try again in a moment.
+    </PageEmpty>
   );
 }

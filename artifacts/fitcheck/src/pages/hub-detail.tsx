@@ -3,11 +3,11 @@ import { useHubs, useProducts } from '../hooks/use-catalog';
 import { Button } from '@/components/ui/button';
 import { useState, useMemo } from 'react';
 import { ProductCard } from '../components/ProductCard';
-import { PageEmpty, PageLoading } from '../components/PageState';
+import { PageEmpty, PageError, PageLoading } from '../components/PageState';
 
 export default function HubDetail() {
   const [, params] = useRoute('/hubs/:id');
-  const { hubs, isLoading: hubsLoading } = useHubs();
+  const { hubs, isLoading: hubsLoading, error, refetch } = useHubs();
   const { products, isLoading: productsLoading } = useProducts();
   const hub = hubs.find(h => h.id === params?.id);
   const [joined, setJoined] = useState(false);
@@ -26,6 +26,7 @@ export default function HubDetail() {
   }, [hub, products]);
 
   if (hubsLoading) return <PageLoading />;
+  if (!hub && error) return <PageError onRetry={() => refetch()} />;
   if (!hub) {
     return (
       <PageEmpty title="Hub not found" action={<Button asChild><Link href="/hubs">See all hubs</Link></Button>} />

@@ -7,6 +7,8 @@ import { Link, Route, Switch, Router as WouterRouter, useLocation } from 'wouter
 import { Navbar } from './components/Navbar';
 import { BackButton } from './components/BackButton';
 import { IdentityGate } from './components/IdentityGate';
+import { PageError } from './components/PageState';
+import { useProducts } from './hooks/use-catalog';
 import Home from './pages/home';
 import Search from './pages/search';
 import ProductDetail from './pages/product';
@@ -30,6 +32,9 @@ const queryClient = new QueryClient();
 
 function Router() {
   const [location] = useLocation();
+  // Every page shows products, so without them the whole page says so once.
+  const { products, error, refetch } = useProducts();
+  const catalogDown = error !== null && products.length === 0;
 
   return (
     <div className="board flex min-h-[100dvh] flex-col">
@@ -41,7 +46,7 @@ function Router() {
         </div>
       )}
       <main id="main" className="w-full flex-1">
-        <Switch>
+        {catalogDown ? <PageError onRetry={() => refetch()} /> : <Switch>
           <Route path="/" component={Home} />
           <Route path="/search" component={Search} />
           <Route path="/product/:id" component={ProductDetail} />
@@ -61,7 +66,7 @@ function Router() {
           <Route path="/profile" component={Profile} />
           <Route path="/vote/:roomId" component={VoteRoom} />
           <Route component={NotFound} />
-        </Switch>
+        </Switch>}
       </main>
 
       <footer className="toner">

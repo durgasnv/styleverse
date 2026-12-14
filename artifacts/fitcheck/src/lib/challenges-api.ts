@@ -1,3 +1,5 @@
+import { request, RequestError } from './request';
+
 export interface SubmittedChallengeEntry {
   id: string;
   productIds: string[];
@@ -8,26 +10,18 @@ export interface SubmittedChallengeEntry {
   submittedAt: string;
 }
 
-export async function submitChallengeEntry(
+export function submitChallengeEntry(
   challengeId: string,
   params: { productIds: string[]; creatorName: string; creatorId: string },
 ): Promise<SubmittedChallengeEntry> {
-  const res = await fetch(`/api/challenges/${challengeId}/entries`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(params),
-  });
-  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || `Failed to submit entry (${res.status})`);
-  return res.json();
+  return request(`/api/challenges/${challengeId}/entries`, { method: 'POST', json: params });
 }
 
 export async function voteChallengeEntry(challengeId: string, entryId: string, voterId: string): Promise<{ voteCount: number }> {
-  const res = await fetch(`/api/challenges/${challengeId}/entries/${entryId}/vote`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ voterId }),
-  });
-  if (res.status === 409) throw new Error('ALREADY_VOTED');
-  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || `Failed to vote (${res.status})`);
-  return res.json();
+  try {
+    return await request(`/api/challenges/${challengeId}/entries/${entryId}/vote`, { method: 'POST', json: { voterId } });
+  } catch (err) {
+    if (err instanceof RequestError && err.status === 409) throw new Error('ALREADY_VOTED');
+    throw err;
+  }
 }

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { request } from '../lib/request';
 
 const KEY = 'fitcheck_identity';
 
@@ -31,15 +32,9 @@ function saveIdentity(identity: Identity) {
 }
 
 export async function identify(username: string): Promise<Identity> {
-  const res = await fetch('/api/users/identify', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username }),
-  });
-  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || `Failed to identify (${res.status})`);
   // Backend responds with {id, username} (matching every other model's field
   // naming convention) — map id -> userId for this hook's own shape.
-  const data = (await res.json()) as { id: string; username: string };
+  const data = await request<{ id: string; username: string }>('/api/users/identify', { method: 'POST', json: { username } });
   const identity: Identity = { userId: data.id, username: data.username };
   saveIdentity(identity);
   return identity;

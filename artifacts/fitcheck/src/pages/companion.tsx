@@ -8,11 +8,12 @@ import { Input } from '@/components/ui/input';
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer } from 'recharts';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Spinner } from '@/components/ui/spinner';
-import { PageEmpty, PageLoading } from '../components/PageState';
+import { PageEmpty, PageError, PageLoading } from '../components/PageState';
 import { useToast } from '@/hooks/use-toast';
 import { FindAlternativesModal } from '../components/FindAlternativesModal';
 import { computeColorHarmonyScore } from '../lib/color-theory';
 import { computeMoodMatchScore } from '../lib/mood-match';
+import { request } from '../lib/request';
 import type { Product } from '../data/mock-data';
 
 const PRESET_MOODS = ['confident', 'relaxed', 'bold', 'romantic'];
@@ -28,7 +29,7 @@ export default function Companion() {
   const { state, updatePrefs } = useStore();
   const { products: allProducts, isLoading } = useProducts();
   const identity = useIdentity();
-  const { looks, isLoading: looksLoading } = useLooks(identity?.userId);
+  const { looks, isLoading: looksLoading, error: looksError, refetch: refetchLooks } = useLooks(identity?.userId);
   const { toast } = useToast();
 
   const [mood, setMood] = useState(state.prefs.mood);
@@ -95,11 +96,10 @@ export default function Companion() {
     setMentorTipLoading(true);
     setMentorTipError(null);
 
-    fetch('/api/companion/mentor-tip', {
+    request<{ tip: string }>('/api/companion/mentor-tip', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
-      body: JSON.stringify({
+      json: {
         items: products.map(p => ({
           name: p.name,
           brand: p.brand,
@@ -110,13 +110,9 @@ export default function Companion() {
         mood,
         weather,
         skinTone,
-      }),
+      },
     })
-      .then(async (res) => {
-        if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || `Request failed (${res.status})`);
-        return res.json();
-      })
-      .then((data: { tip: string }) => setMentorTip(data.tip))
+      .then((data) => setMentorTip(data.tip))
       .catch((err) => {
         if (err.name === 'AbortError') return;
         setMentorTipError(err.message || 'The style mentor is temporarily busy. Please tap Retry in a moment.');
@@ -176,6 +172,7 @@ export default function Companion() {
   }, [products, mood, weather, skinTone]);
 
   if (isLoading || looksLoading) return <PageLoading />;
+  if (looksError && !itemsParam && products.length === 0) return <PageError onRetry={() => refetchLooks()} />;
 
   if (products.length === 0) {
     return (
