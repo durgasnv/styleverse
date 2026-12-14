@@ -1,4 +1,4 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Response } from "express";
 import { randomUUID } from "node:crypto";
 import { ChallengeModel, ProductModel } from "@workspace/db";
 import { ListChallengesResponse, ListChallengesResponseItem } from "@workspace/api-zod";
@@ -23,6 +23,20 @@ router.get("/challenges", async (_req, res) => {
   res.json(ListChallengesResponse.parse(valid));
 });
 
+// Sends the error itself and returns false when the challenge is missing or over.
+async function requireOpenChallenge(id: string, res: Response): Promise<boolean> {
+  const challenge = await ChallengeModel.findOne({ id }, { endsAt: 1 }).lean();
+  if (!challenge) {
+    res.status(404).json({ error: "Challenge not found" });
+    return false;
+  }
+  if (new Date(challenge.endsAt).getTime() <= Date.now()) {
+    res.status(403).json({ error: "This challenge has ended." });
+    return false;
+  }
+  return true;
+}
+
 interface SubmitEntryBody {
   productIds: string[];
   creatorName: string;
@@ -43,6 +57,8 @@ router.post("/challenges/:id/entries", async (req, res) => {
     res.status(400).json({ error: "creatorId is required" });
     return;
   }
+
+  if (!(await requireOpenChallenge(req.params.id, res))) return;
 
   const products = await ProductModel.find({ id: { $in: productIds } }).lean();
   if (products.length !== new Set(productIds).size) {
@@ -89,6 +105,8 @@ router.post("/challenges/:id/entries/:entryId/vote", async (req, res) => {
     res.status(400).json({ error: "voterId is required" });
     return;
   }
+
+  if (!(await requireOpenChallenge(req.params.id, res))) return;
 
   const updated = await ChallengeModel.findOneAndUpdate(
     {

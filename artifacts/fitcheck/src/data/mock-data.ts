@@ -652,7 +652,7 @@ export const MOCK_CHALLENGES: Challenge[] = [
     description: "Put together a full cohesive look without breaking the bank. Shoes included!",
     prizeText: "Win ₹5000 credit",
     rules: "One entry per person. All items must be currently available on FitCheck. Judged on cost, cohesion, and creativity — winner announced when the challenge ends.",
-    endsAt: new Date(Date.now() + 86400000 * 2).toISOString(),
+    endsAt: new Date(Date.now() + 86400000 * 14).toISOString(),
     entries: [
       {
         id: "e1",
@@ -680,7 +680,7 @@ export const MOCK_CHALLENGES: Challenge[] = [
     description: "Stylish but practical outfits for the rainy season. No white pants allowed!",
     prizeText: "Win a Premium Raincoat + ₹2000 Credit",
     rules: "Outfits should be weather-appropriate for monsoon season. No white bottoms. One entry per person.",
-    endsAt: new Date(Date.now() + 86400000 * 5).toISOString(),
+    endsAt: new Date(Date.now() + 86400000 * 30).toISOString(),
     entries: [
       {
         id: "e3",

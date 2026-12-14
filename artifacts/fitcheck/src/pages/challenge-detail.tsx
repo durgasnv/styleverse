@@ -5,7 +5,8 @@ import { useIdentity } from '../hooks/use-identity';
 import { useVoteChallengeEntry } from '../hooks/use-challenge-actions';
 import { useVotedEntries } from '../hooks/use-voted-entries';
 import { Button } from '@/components/ui/button';
-import { PageEmpty, PageLoading } from '../components/PageState';
+import { PageEmpty, PageError, PageLoading } from '../components/PageState';
+import { challengeTiming } from '../lib/challenge-timing';
 import { SubmitLookModal } from '../components/SubmitLookModal';
 import { SubmissionDetailModal } from '../components/SubmissionDetailModal';
 import { formatDistanceToNow } from 'date-fns';
@@ -14,7 +15,7 @@ import type { ChallengeEntry } from '../data/mock-data';
 
 export default function ChallengeDetail() {
   const [, params] = useRoute('/challenges/:id');
-  const { challenge, isLoading } = useChallenge(params?.id);
+  const { challenge, isLoading, error, refetch } = useChallenge(params?.id);
   const { products } = useProducts();
   const identity = useIdentity();
   const voteEntry = useVoteChallengeEntry(params?.id ?? '');
@@ -27,6 +28,7 @@ export default function ChallengeDetail() {
 
   if (isLoading) return <PageLoading />;
 
+  if (!challenge && error) return <PageError onRetry={() => refetch()} />;
   if (!challenge) {
     return (
       <PageEmpty title="Challenge not found" action={<Button asChild><Link href="/challenges">See open challenges</Link></Button>}>
@@ -35,8 +37,7 @@ export default function ChallengeDetail() {
     );
   }
 
-  const endDate = new Date(challenge.endsAt);
-  const isEndingSoon = endDate.getTime() - Date.now() < 86400000;
+  const timing = challengeTiming(challenge.endsAt);
   const sortedEntries = [...challenge.entries].sort((a, b) => b.voteCount - a.voteCount);
   const selectedEntry = challenge.entries.find((e) => e.id === selectedEntryId) ?? null;
 
@@ -70,8 +71,8 @@ export default function ChallengeDetail() {
           <p className="mt-1 text-2xl leading-tight font-medium">{challenge.prizeText}</p>
           <dl className="num mt-6 grid grid-cols-2 gap-4 border-t border-ink pt-4">
             <div>
-              <dt className="text-sm">{isEndingSoon ? 'Ending soon' : 'Time left'}</dt>
-              <dd className="text-lg font-medium">{formatDistanceToNow(endDate)}</dd>
+              <dt className="text-sm">{timing.label}</dt>
+              <dd className="text-lg font-medium">{timing.text}</dd>
             </div>
             <div>
               <dt className="text-sm">Submissions</dt>
@@ -82,8 +83,8 @@ export default function ChallengeDetail() {
       </section>
 
       <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
-        <Button size="lg" onClick={() => setSubmitOpen(true)}>Submit look</Button>
-        <p className="max-w-[40ch]">Think your look can win? Enter one you saved in My Looks.</p>
+        <Button size="lg" disabled={timing.ended} onClick={() => setSubmitOpen(true)}>{timing.ended ? 'Entries closed' : 'Submit look'}</Button>
+        <p className="max-w-[40ch]">{timing.ended ? 'This challenge is over. Here is how everyone placed.' : 'Think your look can win? Enter one you saved in My Looks.'}</p>
         <button type="button" aria-expanded={rulesOpen} aria-controls="rules" onClick={() => setRulesOpen((v) => !v)} className="link min-h-11 font-medium">
           {rulesOpen ? 'Hide rules' : 'Rules'}
         </button>
@@ -123,12 +124,13 @@ export default function ChallengeDetail() {
                       <Button
                         variant={voted ? 'secondary' : 'outline'}
                         aria-pressed={voted}
+                        disabled={timing.ended}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleVote(entry);
                         }}
                       >
-                        <span className="num">{voted ? 'Voted' : 'Vote'}, {entry.voteCount}</span>
+                        <span className="num">{timing.ended ? 'Votes' : voted ? 'Voted' : 'Vote'}, {entry.voteCount}</span>
                       </Button>
                       <Button variant="ghost" className="underline underline-offset-4">Details</Button>
                     </div>
@@ -141,7 +143,7 @@ export default function ChallengeDetail() {
       </section>
 
       <SubmitLookModal challengeId={submitOpen ? challenge.id : null} onOpenChange={(open) => setSubmitOpen(open)} />
-      <SubmissionDetailModal entry={selectedEntry} challengeId={challenge.id} onOpenChange={(open) => !open && setSelectedEntryId(null)} />
+      <SubmissionDetailModal entry={selectedEntry} challengeId={challenge.id} ended={timing.ended} onOpenChange={(open) => !open && setSelectedEntryId(null)} />
     </div>
   );
 }

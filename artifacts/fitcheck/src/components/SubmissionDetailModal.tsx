@@ -14,10 +14,12 @@ import type { ChallengeEntry } from '../data/mock-data';
 export function SubmissionDetailModal({
   entry,
   challengeId,
+  ended,
   onOpenChange,
 }: {
   entry: ChallengeEntry | null;
   challengeId: string;
+  ended: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const { products } = useProducts();
@@ -107,7 +109,7 @@ export function SubmissionDetailModal({
           </p>
 
           <div className="mt-auto grid grid-cols-3 gap-2">
-            <Button className="px-2" disabled={voted} onClick={handleVote}>{voted ? 'Voted' : 'Vote'}</Button>
+            <Button className="px-2" disabled={voted || ended} onClick={handleVote}>{voted ? 'Voted' : ended ? 'Ended' : 'Vote'}</Button>
             <Button variant="outline" className="px-2" onClick={handleSave}>Save</Button>
             <Button variant="outline" className="px-2" onClick={handleShare}>Share</Button>
           </div>

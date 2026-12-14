@@ -3,17 +3,19 @@ import { Link } from 'wouter';
 import { useChallenges, useProducts } from '../hooks/use-catalog';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { formatDistanceToNow } from 'date-fns';
-import { PageLoading } from '../components/PageState';
+import { PageError, PageLoading } from '../components/PageState';
+import { challengeTiming } from '../lib/challenge-timing';
 import { SubmitLookModal } from '../components/SubmitLookModal';
 import type { Challenge } from '../data/mock-data';
 
 export default function Challenges() {
-  const { challenges, isLoading } = useChallenges();
+  const { challenges, isLoading, error, refetch } = useChallenges();
   const { products } = useProducts();
   const [submitChallengeId, setSubmitChallengeId] = useState<string | null>(null);
 
   const productImage = (productId: string) => products.find((p) => p.id === productId)?.images[0];
+
+  if (error && challenges.length === 0) return <PageError onRetry={() => refetch()} />;
 
   return (
     <div className="container pt-4 pb-(--section-gap)">
@@ -25,8 +27,7 @@ export default function Challenges() {
       ) : (
         <div className="mt-12 flex flex-col gap-10">
           {challenges.map((challenge: Challenge, index) => {
-            const endDate = new Date(challenge.endsAt);
-            const isEndingSoon = endDate.getTime() - Date.now() < 86400000;
+            const timing = challengeTiming(challenge.endsAt);
             const topEntries = [...challenge.entries].sort((a, b) => b.voteCount - a.voteCount).slice(0, 3);
             const extraCount = challenge.entries.length - topEntries.length;
             const pieces = [...new Set(topEntries.flatMap((entry) => entry.productIds))]
@@ -45,8 +46,8 @@ export default function Challenges() {
                       <dd className="text-lg leading-snug font-medium">{challenge.prizeText}</dd>
                     </div>
                     <div>
-                      <dt className="text-sm text-ink-3">{isEndingSoon ? 'Ending soon' : 'Time left'}</dt>
-                      <dd className={cn('text-lg leading-snug font-medium', isEndingSoon && 'text-error')}>{formatDistanceToNow(endDate)}</dd>
+                      <dt className="text-sm text-ink-3">{timing.label}</dt>
+                      <dd className={cn('text-lg leading-snug font-medium', timing.endingSoon && 'text-error')}>{timing.text}</dd>
                     </div>
                     <div>
                       <dt className="text-sm text-ink-3">Entries</dt>
@@ -54,7 +55,7 @@ export default function Challenges() {
                     </div>
                   </dl>
                   <div className="mt-auto flex flex-wrap gap-4 pt-8">
-                    <Button variant={index === 0 ? 'default' : 'outline'} onClick={() => setSubmitChallengeId(challenge.id)}>Submit look</Button>
+                    <Button variant={index === 0 ? 'default' : 'outline'} disabled={timing.ended} onClick={() => setSubmitChallengeId(challenge.id)}>{timing.ended ? 'Entries closed' : 'Submit look'}</Button>
                     <Button asChild variant="link"><Link href={`/challenges/${challenge.id}`}>View challenge</Link></Button>
                   </div>
                 </div>
