@@ -3,10 +3,11 @@ import { useRoute } from 'wouter';
 import { io, type Socket } from 'socket.io-client';
 import { useProducts } from '../hooks/use-catalog';
 import { useIdentity } from '../hooks/use-identity';
+import { RequestError } from '../lib/request';
 import { fetchVotingRoom, type Comment, type Reaction, type Tally, type VotingRoom } from '../lib/voting-api';
 import { AgeGate, hasAgeAck } from '../components/AgeGate';
 import { Button } from '@/components/ui/button';
-import { PageEmpty, PageLoading } from '../components/PageState';
+import { PageEmpty, PageError, PageLoading } from '../components/PageState';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 
@@ -50,11 +51,12 @@ export default function VoteRoom() {
   const [myReaction, setMyReaction] = useState<Reaction | null>(null);
   const [commentDraft, setCommentDraft] = useState('');
   const [commentSent, setCommentSent] = useState(false);
-  const [commentError, setCommentError] = useState<string | null>(null);
+  const [voteError, setVoteError] = useState<string | null>(null);
   const [isCreator, setIsCreator] = useState(false);
   const [presence, setPresence] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState<'not-found' | 'unreachable' | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [copied, setCopied] = useState(false);
   const [ageConfirmed, setAgeConfirmed] = useState(hasAgeAck);
 
@@ -64,7 +66,7 @@ export default function VoteRoom() {
     if (!roomId || !userId) return;
     let cancelled = false;
     setLoading(true);
-    setNotFound(false);
+    setLoadError(null);
 
     fetchVotingRoom(roomId, userId)
       .then((data) => {
@@ -77,8 +79,8 @@ export default function VoteRoom() {
         setCommentDraft(data.myComment ?? '');
         setIsCreator(data.isCreator);
       })
-      .catch(() => {
-        if (!cancelled) setNotFound(true);
+      .catch((err) => {
+        if (!cancelled) setLoadError(err instanceof RequestError && err.status === 404 ? 'not-found' : 'unreachable');
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -87,15 +89,30 @@ export default function VoteRoom() {
     return () => {
       cancelled = true;
     };
-  }, [roomId, userId]);
+  }, [roomId, userId, loadAttempt]);
 
   useEffect(() => {
-    if (!roomId) return;
+    if (!roomId || !userId) return;
 
     const socket = io({ path: '/api/socket.io' });
     socketRef.current = socket;
 
-    socket.emit('voting:join', { roomId });
+    // The server forgets who is in a room when a connection drops, so join on
+    // every connect, then catch up on votes missed while away.
+    let hasConnected = false;
+    socket.on('connect', () => {
+      socket.emit('voting:join', { roomId });
+      if (hasConnected) {
+        fetchVotingRoom(roomId, userId)
+          .then((data) => {
+            setTally(data.tally);
+            setTotalVoters(data.totalVoters);
+            setComments(data.comments);
+          })
+          .catch(() => {}); // the next vote brings the same numbers
+      }
+      hasConnected = true;
+    });
     socket.on('voting:tally', (data: { tally: Tally; totalVoters: number; comments: Comment[] }) => {
       setTally(data.tally);
       setTotalVoters(data.totalVoters);
@@ -109,11 +126,13 @@ export default function VoteRoom() {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [roomId]);
+  }, [roomId, userId]);
 
-  const castVote = (reaction: Reaction, comment?: string) => {
+  const castVote = (reaction: Reaction, onCommentPosted?: () => void) => {
     if (!roomId || !userId || isCreator) return;
+    const previous = myReaction;
     setMyReaction(reaction);
+    setVoteError(null);
     socketRef.current?.emit(
       'voting:cast',
       {
@@ -121,11 +140,16 @@ export default function VoteRoom() {
         voterId: userId,
         voterName: identity?.username,
         reaction,
-        comment: comment ?? commentDraft,
+        comment: commentDraft.trim(),
       },
       (response: { ok: boolean; commentRejected?: boolean }) => {
-        if (response?.commentRejected) {
-          setCommentError("That comment wasn’t posted. Please keep feedback respectful.");
+        if (!response.ok) {
+          setMyReaction(previous);
+          setVoteError('That didn’t save. Please try again.');
+        } else if (response.commentRejected) {
+          setVoteError('That comment wasn’t posted. Please keep feedback respectful.');
+        } else {
+          onCommentPosted?.();
         }
       },
     );
@@ -133,10 +157,10 @@ export default function VoteRoom() {
 
   const sendComment = () => {
     if (!myReaction || !commentDraft.trim()) return;
-    setCommentError(null);
-    castVote(myReaction, commentDraft.trim());
-    setCommentSent(true);
-    setTimeout(() => setCommentSent(false), 1500);
+    castVote(myReaction, () => {
+      setCommentSent(true);
+      setTimeout(() => setCommentSent(false), 1500);
+    });
   };
 
   const copyLink = () => {
@@ -147,7 +171,8 @@ export default function VoteRoom() {
 
   if (loading || productsLoading) return <PageLoading />;
 
-  if (notFound || !room) {
+  if (loadError === 'unreachable') return <PageError onRetry={() => setLoadAttempt((n) => n + 1)} />;
+  if (!room) {
     return <PageEmpty title="Voting room not found">This link may be invalid or the room no longer exists.</PageEmpty>;
   }
 
@@ -218,14 +243,14 @@ export default function VoteRoom() {
                 value={commentDraft}
                 onChange={(e) => {
                   setCommentDraft(e.target.value.slice(0, MAX_COMMENT_LENGTH));
-                  setCommentError(null);
+                  setVoteError(null);
                 }}
                 placeholder={myReaction ? 'What do you think of this look?' : 'Pick a reaction first, then leave a comment'}
                 disabled={!myReaction}
                 rows={2}
                 className="mt-2 resize-none"
               />
-              {commentError && <p role="alert" className="mt-2 bg-paper-3 p-2 font-medium text-error">{commentError}</p>}
+              {voteError && <p role="alert" className="mt-2 bg-paper-3 p-2 font-medium text-error">{voteError}</p>}
               <div className="mt-3 flex items-center justify-between">
                 <span className="num text-sm font-medium">{commentDraft.length}/{MAX_COMMENT_LENGTH}</span>
                 <Button variant="outline" onClick={sendComment} disabled={!myReaction || !commentDraft.trim()}>

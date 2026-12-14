@@ -7,21 +7,19 @@ import { logger } from "./logger";
 
 const MAX_COMMENT_LENGTH = 280;
 
-interface JoinPayload {
-  roomId: string;
-}
-
-interface CastVotePayload {
-  roomId: string;
-  voterId: string;
-  voterName?: string;
-  reaction: string;
-  comment?: string;
-}
-
 interface CastVoteAck {
   ok: boolean;
   commentRejected?: boolean;
+}
+
+// Anyone can send anything over a socket, and an error thrown in a handler takes
+// the whole server down, so nothing in a message is trusted to be the right type.
+function readFields(payload: unknown): Record<string, unknown> {
+  return typeof payload === "object" && payload !== null ? (payload as Record<string, unknown>) : {};
+}
+
+function readText(value: unknown, maxLength: number): string | undefined {
+  return typeof value === "string" ? value.trim().slice(0, maxLength) || undefined : undefined;
 }
 
 function presenceCount(io: SocketIOServer, roomId: string): number {
@@ -35,30 +33,32 @@ export function attachSocketServer(httpServer: HttpServer): SocketIOServer {
   });
 
   io.on("connection", (socket) => {
-    socket.on("voting:join", ({ roomId }: JoinPayload) => {
-      if (!roomId) return;
+    socket.on("voting:join", (payload: unknown) => {
+      const { roomId } = readFields(payload);
+      if (typeof roomId !== "string" || !roomId) return;
       socket.join(roomId);
       io.to(roomId).emit("voting:presence", { count: presenceCount(io, roomId) });
     });
 
-    socket.on("voting:cast", async (
-      { roomId, voterId, voterName, reaction, comment }: CastVotePayload,
-      ack?: (response: CastVoteAck) => void,
-    ) => {
-      if (!roomId || !voterId || !isReaction(reaction)) {
-        ack?.({ ok: false });
+    socket.on("voting:cast", async (payload: unknown, ack?: unknown) => {
+      const reply = (response: CastVoteAck) => {
+        if (typeof ack === "function") ack(response);
+      };
+      const { roomId, voterId, voterName, reaction, comment } = readFields(payload);
+      if (typeof roomId !== "string" || !roomId || typeof voterId !== "string" || !voterId || !isReaction(reaction)) {
+        reply({ ok: false });
         return;
       }
 
-      const rawComment = comment?.trim().slice(0, MAX_COMMENT_LENGTH) || undefined;
+      const rawComment = readText(comment, MAX_COMMENT_LENGTH);
       const commentRejected = Boolean(rawComment && containsProfanity(rawComment));
       const trimmedComment = commentRejected ? undefined : rawComment;
-      const trimmedName = voterName?.trim().slice(0, 40) || undefined;
+      const trimmedName = readText(voterName, 40);
 
       try {
         const existingRoom = await VotingRoomModel.findOne({ id: roomId }, { creatorVoterId: 1 }).lean();
         if (!existingRoom || existingRoom.creatorVoterId === voterId) {
-          ack?.({ ok: false });
+          reply({ ok: false });
           return;
         }
 
@@ -87,7 +87,7 @@ export function attachSocketServer(httpServer: HttpServer): SocketIOServer {
         }
 
         if (!room) {
-          ack?.({ ok: false });
+          reply({ ok: false });
           return;
         }
 
@@ -96,10 +96,10 @@ export function attachSocketServer(httpServer: HttpServer): SocketIOServer {
           totalVoters: room.voters.length,
           comments: extractComments(room.voters),
         });
-        ack?.({ ok: true, commentRejected });
+        reply({ ok: true, commentRejected });
       } catch (err) {
         logger.error({ err }, "Failed to record vote");
-        ack?.({ ok: false });
+        reply({ ok: false });
       }
     });
 
