@@ -16,7 +16,7 @@ It now opens a modal of real, cheaper, style-matched alternatives to the outfit'
 
 ## How it's built
 
-### Matching algorithm (`artifacts/styleverse/src/lib/find-alternatives.ts`)
+### Matching algorithm (`artifacts/fitcheck/src/lib/find-alternatives.ts`)
 
 A pure function, no React involved:
 
@@ -28,11 +28,11 @@ A pure function, no React involved:
 - Price ascending breaks any remaining ties.
 - Items already in the current outfit are excluded. If nothing in the catalog qualifies, the function returns `[]` — the modal shows an empty state instead of a blank or broken grid.
 
-### Modal (`artifacts/styleverse/src/components/FindAlternativesModal.tsx`)
+### Modal (`artifacts/fitcheck/src/components/FindAlternativesModal.tsx`)
 
 Same visual density as `SubmitLookModal`'s look-picker grid (thumbnail, brand/name, price) rather than the full `ProductCard`, which is sized for a main catalog grid and too large for a compact 6-item modal. Renders `priciest={null}` as its closed state, matching the existing `SubmissionDetailModal`/`SubmitLookModal` convention in this codebase where a nullable prop *is* the dialog's open/closed signal.
 
-### Swap mechanics (`artifacts/styleverse/src/pages/companion.tsx`)
+### Swap mechanics (`artifacts/fitcheck/src/pages/companion.tsx`)
 
 - State is a map, `swaps: Record<originalId, replacementId>`, not a single slot. After one swap, the priciest item can shift to a *different* item in the outfit — a single-slot design would silently discard an earlier swap the next time the user swaps something else. The map accumulates every swap made in the session.
 - The existing `products` derivation (built from either the Canvas draft's `?items=` query param or a saved look's `productIds`) gets one extra step: substitute any product with an entry in `swaps` for its replacement, looked up from the already-fetched catalog.

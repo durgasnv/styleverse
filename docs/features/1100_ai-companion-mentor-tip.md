@@ -12,7 +12,7 @@ This replaces what was previously a fully fake/hardcoded "AI" response with a ge
 
 ### Request flow
 
-1. The Companion page (`artifacts/styleverse/src/pages/companion.tsx`) resolves which look is being reviewed — either a saved look (`?lookId=`) or an unsaved draft passed straight from the Canvas (`?items=<id,id,...>`), which takes priority so "Ask Companion" works without forcing a save first.
+1. The Companion page (`artifacts/fitcheck/src/pages/companion.tsx`) resolves which look is being reviewed — either a saved look (`?lookId=`) or an unsaved draft passed straight from the Canvas (`?items=<id,id,...>`), which takes priority so "Ask Companion" works without forcing a save first.
 2. On load, it fires a `POST /api/companion/mentor-tip` with the resolved items (name, brand, category, colors, occasion tags) plus mood/weather/skin tone, and tracks `mentorTipLoading` / `mentorTipError` / `mentorTip` state for the card.
 3. The backend route (`artifacts/api-server/src/routes/companion.ts`) builds a single prompt describing the outfit and context, and calls OpenRouter's chat completions endpoint directly with native `fetch` — no SDK, no queue, just one request/response.
 4. The model's reply is returned as `{ tip: string }` and rendered directly in the gradient "Mentor Tip" card.

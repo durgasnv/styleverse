@@ -20,7 +20,7 @@ Out of scope (explicitly decided against during brainstorming, not oversights):
 - **Any backend/API changes** — the whole feature runs against the product catalog already fetched client-side via `useProducts()`.
 - **Cross-category suggestions** — an alternative is only ever in the same `subcategory` as the priciest item (e.g. "Sneakers" for "Sneakers", not any Footwear). Suggesting a different kind of item isn't an "alternative."
 
-## Matching algorithm (`artifacts/styleverse/src/lib/find-alternatives.ts`, new)
+## Matching algorithm (`artifacts/fitcheck/src/lib/find-alternatives.ts`, new)
 
 A pure function, no React/hooks, so it's usable directly and easy to reason about in isolation:
 
@@ -64,7 +64,7 @@ Rules, decided explicitly during brainstorming (not defaults):
 - Items already in the current outfit are excluded (no suggesting something the user already has).
 - If no candidates exist (e.g. the priciest item's subcategory has nothing cheaper in the catalog), the function returns `[]` — the modal renders an empty state, not an error.
 
-## UI (`artifacts/styleverse/src/components/FindAlternativesModal.tsx`, new)
+## UI (`artifacts/fitcheck/src/components/FindAlternativesModal.tsx`, new)
 
 - Opens from the existing button in the Upgrade Opportunity card (`companion.tsx:356`).
 - Header shows the current priciest item for reference (thumbnail, brand/name, price).
@@ -74,7 +74,7 @@ Rules, decided explicitly during brainstorming (not defaults):
   - A separate **Swap In** button performs the swap and closes the modal.
 - Empty state: "No cheaper alternatives found in [subcategory] right now."
 
-## Swap mechanics (`artifacts/styleverse/src/pages/companion.tsx`)
+## Swap mechanics (`artifacts/fitcheck/src/pages/companion.tsx`)
 
 - New state: `const [swaps, setSwaps] = useState<Record<string, string>>({});` — a map of `originalId -> replacementId`, not a single slot. After one swap, the priciest item can shift to a *different* item in the outfit; if the user then swaps that one too, a single-slot design would silently discard the first swap. A map accumulates every swap made this session: `setSwaps((prev) => ({ ...prev, [originalId]: replacementId }))`.
 - The existing `products` derivation (currently built from `itemsParam` or `look.productIds`) gets one additional step: after building the base list, map over it and replace any product whose `id` has an entry in `swaps` with the corresponding replacement product looked up from `allProducts`.

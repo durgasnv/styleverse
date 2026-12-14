@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
 
@@ -36,7 +37,8 @@ router.post("/companion/mentor-tip", async (req, res) => {
   // back to OPENROUTER_API_KEY for setups that haven't split it out yet.
   const apiKey = process.env.MENTOR_TIP_OPENROUTER_API_KEY || process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
-    res.status(500).json({ error: "MENTOR_TIP_OPENROUTER_API_KEY (or OPENROUTER_API_KEY) must be set. Did you forget to provision it?" });
+    logger.error("MENTOR_TIP_OPENROUTER_API_KEY (or OPENROUTER_API_KEY) must be set for mentor tips to work");
+    res.status(503).json({ error: "Mentor tips aren’t available right now. Your score above still counts." });
     return;
   }
 

@@ -33,7 +33,7 @@ router.post("/voting/rooms", async (req, res) => {
     productIds,
     outfitId,
     tryOnImage,
-    creatorLabel: creatorLabel || "A StyleVerse look",
+    creatorLabel: creatorLabel || "A FitCheck look",
     creatorVoterId,
     createdAt: new Date().toISOString(),
     voters: [],

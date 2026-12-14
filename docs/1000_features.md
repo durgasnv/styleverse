@@ -2,7 +2,7 @@
 
 ## Overview
 
-Our solution transforms Myntra from a shopping platform into a **social fashion ecosystem** where users don't just buy clothes—they discover, create, get personalized AI guidance, and express their fashion identity.
+FitCheck is a **social fashion ecosystem** where users don't just buy clothes—they discover, create, get personalized AI guidance, and express their fashion identity.
 
 ---
 
@@ -30,7 +30,7 @@ Each hub contains:
 - 💬 Community discussions
 - 🛍️ Shop Complete Look
 
-Unlike Myntra's existing curated collections, these hubs are **community-driven and constantly evolving**.
+Unlike curated collections, these hubs are **community-driven and constantly evolving**.
 
 ### Benefits
 - Keeps users engaged even when they aren't shopping
@@ -62,7 +62,7 @@ Examples:
 Users:
 - Submit outfits
 - Receive community votes
-- Win Myntra coupons
+- Win coupons
 - Earn badges
 - Get featured in Style Hubs
 

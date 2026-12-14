@@ -4,7 +4,7 @@
 
 Any look — saved in "My Looks" or still a draft on the Style Canvas — can be shared as a **voting room**: a link that opens a live page where anyone can react to the outfit with 🔥 Fire, 👍 Yes, or 👎 Nah, and leave a short comment explaining why. Every reaction and comment updates instantly for everyone watching the room, with no page refresh, plus a live "N watching" count. First-time visitors confirm they're 18+ before the room's content is shown — see [Age gate](#age-gate) below.
 
-This exists to replace the way outfit feedback actually happens today — scattered across WhatsApp/Instagram DMs — with something native to StyleVerse. It's a deliberate choice to build **one feature that's genuinely real and live**, rather than adding more surface-level, client-only mockups.
+This exists to replace the way outfit feedback actually happens today — scattered across WhatsApp/Instagram DMs — with something native to FitCheck. It's a deliberate choice to build **one feature that's genuinely real and live**, rather than adding more surface-level, client-only mockups.
 
 ### User flow
 
@@ -51,7 +51,7 @@ Events:
 - `voting:cast { roomId, voterId, voterName?, reaction, comment? }`, with an ack callback — server looks up or inserts the voter's entry in Mongo (running the comment through the [profanity filter](#profanity-filtering) first), then broadcasts the fresh tally and comment list to the whole room, and acks the caller with `{ ok, commentRejected? }`.
 - `disconnecting` — server rebroadcasts the decremented presence count.
 
-The frontend (`artifacts/styleverse/src/pages/vote-room.tsx`) does one REST fetch on load for the initial state (so the page works even before the socket connects), then opens a socket connection for live updates, and disconnects it on unmount.
+The frontend (`artifacts/fitcheck/src/pages/vote-room.tsx`) does one REST fetch on load for the initial state (so the page works even before the socket connects), then opens a socket connection for live updates, and disconnects it on unmount.
 
 ### Self-voting prevention
 
@@ -79,10 +79,10 @@ Comments are free text from anonymous-to-each-other strangers, so they're checke
 
 ### Age gate
 
-The voting room is the one page in StyleVerse that's fully public and link-shareable without going through the app's normal identity flow first, and it can show an AI-generated photo of a person plus comments from strangers — the panel flagged this as needing 18+ handling.
+The voting room is the one page in FitCheck that's fully public and link-shareable without going through the app's normal identity flow first, and it can show an AI-generated photo of a person plus comments from strangers — the panel flagged this as needing 18+ handling.
 
-- `artifacts/styleverse/src/components/AgeGate.tsx` — a non-dismissable overlay on `/vote/:roomId`, visually matching `IdentityGate`'s pattern, asking the visitor to confirm they're 18 or older before the room's content is revealed.
-- Confirmation is cached in `localStorage` (`styleverse_age_ack`) so a given browser is only asked once, ever, across all voting rooms.
+- `artifacts/fitcheck/src/components/AgeGate.tsx` — a non-dismissable overlay on `/vote/:roomId`, visually matching `IdentityGate`'s pattern, asking the visitor to confirm they're 18 or older before the room's content is revealed.
+- Confirmation is cached in `localStorage` (`fitcheck_age_ack`) so a given browser is only asked once, ever, across all voting rooms.
 - Declining routes back to the home page instead of revealing the look.
 - This is a client-side confirmation only, same trust boundary as the rest of the app's self-reported identity (see [Lightweight User Identity](1200_lightweight-auth.md)) — there's no way to verify the answer is true. Acceptable for a hackathon demo; real age verification would need a third-party ID check.
 

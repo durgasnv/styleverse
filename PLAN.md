@@ -1,4 +1,4 @@
-# StyleVerse — Implementation Plan (2026-07-14 → 2026-07-21)
+# FitCheck — Implementation Plan (2026-07-14 → 2026-07-21)
 
 Myntra Hackathon 2026 submission deadline: **2026-07-21**. This plan covers the remaining work after the Mongo/API migration and frontend wiring completed on 2026-07-14.
 
@@ -21,7 +21,7 @@ The chosen "one deep feature" — real-time group voting/reactions on a shared l
 ## Day 4 (Jul 18): AI Companion + cleanup
 
 - Add one real OpenRouter call for the AI Style Companion's "Mentor tip" text, keeping the existing deterministic score/radar chart as-is
-- Fix the 2 pre-existing typecheck errors: `artifacts/styleverse/src/hooks/use-store.ts:69` (`AppState | null` not assignable) and `artifacts/styleverse/src/pages/search.tsx:225` (stray `className` prop on the `Search` icon)
+- Fix the 2 pre-existing typecheck errors: `artifacts/fitcheck/src/hooks/use-store.ts:69` (`AppState | null` not assignable) and `artifacts/fitcheck/src/pages/search.tsx:225` (stray `className` prop on the `Search` icon)
 - Fill in `replit.md` (still the literal unfilled template) with real project description
 - Rotate the MongoDB Atlas database user password (it was pasted in plaintext during setup this session)
 

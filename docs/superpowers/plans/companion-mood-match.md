@@ -19,7 +19,7 @@
 ### Task 1: Create `lib/mood-match.ts`
 
 **Files:**
-- Create: `artifacts/styleverse/src/lib/mood-match.ts`
+- Create: `artifacts/fitcheck/src/lib/mood-match.ts`
 
 **Interfaces:**
 - Produces: `export type Mood = 'confident' | 'bold' | 'relaxed' | 'romantic';` and `export function computeMoodMatchScore(itemTags: string[][], itemColors: string[][], rawMood: string): number` — Task 2 imports and calls this function directly.
@@ -94,7 +94,7 @@ This repo has no test runner, so verify the function directly with `tsx` before 
 
 ```bash
 cat > /tmp/verify-mood-match.ts << 'EOF'
-import { computeMoodMatchScore } from '/mnt/c/Users/durga/OneDrive/Desktop/svc/artifacts/styleverse/src/lib/mood-match';
+import { computeMoodMatchScore } from '/mnt/c/Users/durga/OneDrive/Desktop/svc/artifacts/fitcheck/src/lib/mood-match';
 
 // confident preset, all-matching outfit -> should be 100
 console.log('confident/all-match:', computeMoodMatchScore([['formal'], ['office']], [['black'], ['red']], 'confident'));
@@ -124,8 +124,8 @@ Expected output: `confident/all-match` is `100`; `romantic/no-match` is `60`; `c
 - [ ] **Step 4: Commit**
 
 ```bash
-git add artifacts/styleverse/src/lib/mood-match.ts
-git commit -m "feat(styleverse): add real mood-match scoring with free-text classification"
+git add artifacts/fitcheck/src/lib/mood-match.ts
+git commit -m "feat(fitcheck): add real mood-match scoring with free-text classification"
 ```
 
 ---
@@ -133,15 +133,15 @@ git commit -m "feat(styleverse): add real mood-match scoring with free-text clas
 ### Task 2: Wire `computeMoodMatchScore` into `companion.tsx`
 
 **Files:**
-- Modify: `artifacts/styleverse/src/pages/companion.tsx:13` (import block)
-- Modify: `artifacts/styleverse/src/pages/companion.tsx:151-153` (old `moodScore` heuristic)
+- Modify: `artifacts/fitcheck/src/pages/companion.tsx:13` (import block)
+- Modify: `artifacts/fitcheck/src/pages/companion.tsx:151-153` (old `moodScore` heuristic)
 
 **Interfaces:**
 - Consumes: `computeMoodMatchScore(itemTags: string[][], itemColors: string[][], rawMood: string): number` from Task 1's `../lib/mood-match`.
 
 - [ ] **Step 1: Add the import**
 
-In `artifacts/styleverse/src/pages/companion.tsx`, directly below the existing color-theory import (line 13):
+In `artifacts/fitcheck/src/pages/companion.tsx`, directly below the existing color-theory import (line 13):
 
 ```ts
 import { computeColorHarmonyScore } from '../lib/color-theory';
@@ -182,8 +182,8 @@ Launch the app (use the `run` skill if not already running). In the Style Compan
 - [ ] **Step 5: Commit**
 
 ```bash
-git add artifacts/styleverse/src/pages/companion.tsx
-git commit -m "feat(styleverse): wire real mood-match scoring into Style Companion"
+git add artifacts/fitcheck/src/pages/companion.tsx
+git commit -m "feat(fitcheck): wire real mood-match scoring into Style Companion"
 ```
 
 ---

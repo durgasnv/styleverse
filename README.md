@@ -1,20 +1,16 @@
-# StyleVerse
+# FitCheck
 
-Theme 3: **Fashion is Identity**.
-
-> **Become the Fashion Destination for the Next Generation**
-
-The challenge focuses on reimagining Myntra as more than an e-commerce platform — creating experiences where fashion is **discovered, expressed, shared, and personalized**, especially for **Gen Z** and **Gen Alpha** users, across three focus areas: Fashion as Self-Expression, the Creator Economy, and Building for Gen Alpha.
+FitCheck is a social fashion app for Gen Z. Build an outfit, try it on with AI, and let your friends vote fire, yes or nah in real time.
 
 ---
 
 ## Our Approach
 
-StyleVerse transforms Myntra into a **social fashion ecosystem** where users don't just shop — they **discover trends, build outfits, see themselves in them with AI try-on, get group feedback in real time, and follow a personal AI style companion.**
+FitCheck is a **social fashion app** where you **discover trends, build outfits, see yourself in them with AI try-on, get group feedback in real time, and ask a personal AI style companion.**
 
-Rather than replacing the existing Myntra experience, StyleVerse extends it with community-driven fashion discovery, real-time collaboration, and AI-assisted styling — backed by a real Node/MongoDB API, not mocked local state.
+It runs on a real Node/MongoDB API, not mocked local state.
 
-| Theme Requirement | Our Features |
+| Area | Features |
 |-------------------|--------------|
 | **Fashion as Self-Expression** | Style Canvas, AI Virtual Try-On, AI Style Companion |
 | **Creator Economy** | Style Hubs, Fashion Challenges, Real-Time Group Voting |
@@ -42,20 +38,20 @@ Demo Video => https://drive.google.com/drive/folders/1-2bF7BWoxl1n1H0g_z8cVHZXXV
 
 ## Tech Stack
 
-- **Frontend**: React + Vite (`artifacts/styleverse`)
+- **Frontend**: React + Vite (`artifacts/fitcheck`)
 - **API server**: Express + Socket.IO (`artifacts/api-server`)
 - **Database**: MongoDB via Mongoose (`lib/db`)
 - **AI**: OpenRouter — Gemini 2.5 Flash Image for virtual try-on, plus the Style Companion's mentor tip
 - **Real-time**: Socket.IO/WebSockets for live group voting and reactions
 - **Monorepo**: pnpm workspaces + Turborepo-style package layout
 
-See `artifacts/styleverse/architecture-diagram.svg` for the high-level architecture.
+See `artifacts/fitcheck/architecture-diagram.svg` for the high-level architecture.
 
 ---
 
 ## How to Run It / See the Output
 
-Prerequisites: Node 22+ (Node 24 recommended), pnpm, and a MongoDB connection string (a free [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) cluster works).
+Prerequisites: Node 22+ (Node 24 recommended) and a MongoDB connection string (a free [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) cluster works). On Windows, run these commands in Git Bash.
 
 ```bash
 cp .env.example .env
@@ -65,14 +61,20 @@ cp .env.example .env
 ./run.sh
 ```
 
-This installs dependencies on first run, starts the API server, waits for it to be healthy, and starts the frontend — then opens `http://localhost:20978` in your browser automatically.
+This installs dependencies on first run, fills an empty database with the starter catalog, starts the API server, waits for it to be healthy, and starts the frontend — then opens `http://localhost:20978` in your browser automatically.
+
+To put the products, hubs and challenges back to their starting state, run the command below. It replaces everything in those three collections, including challenge entries and votes.
+
+```bash
+MONGODB_URI="<connection string>" pnpm --filter @workspace/scripts run seed-mongo
+```
 
 Without `OPENROUTER_API_KEY` set, the app still runs; only AI try-on generation and the Style Companion's mentor tip are skipped.
 
 ---
 
-## Why We Chose This Theme
+## Why FitCheck
 
-Today's shopping journey usually ends after a purchase. Users discover fashion inspiration on platforms like Instagram and Pinterest, discuss outfits in WhatsApp groups, and finally purchase products on Myntra — fragmented across multiple platforms, with no way to see how a look actually suits them first.
+Today's shopping journey usually ends after a purchase. Users discover fashion inspiration on platforms like Instagram and Pinterest, discuss outfits in WhatsApp groups, and finally buy somewhere else, with everything spread across separate apps, with no way to see how a look actually suits them first.
 
-Our goal is to bring **fashion discovery, real AI-powered try-on, live group collaboration, and community engagement** directly into the Myntra ecosystem, making it a destination users return to even when they aren't actively shopping.
+Our goal is to bring **fashion discovery, real AI-powered try-on, live group collaboration, and community engagement** into one place that users return to even when they aren't actively shopping.

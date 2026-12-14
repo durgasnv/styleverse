@@ -1,34 +1,21 @@
-const BLOCKLIST = [
-  "fuck",
-  "shit",
-  "bitch",
-  "bastard",
-  "cunt",
-  "dick",
-  "pussy",
-  "slut",
-  "whore",
-  "nigger",
-  "nigga",
-  "chink",
-  "spic",
-  "faggot",
-  "fag",
-  "retard",
-  "cock",
-  "douchebag",
-  "motherfucker",
-  "asshole",
-];
+// Blocked wherever they appear, even inside a longer word: no ordinary word contains these.
+const ANYWHERE = /fuck|bitch|whore|faggot|asshole|douchebag|bullshit/;
 
-function collapse(text: string): string {
-  return text.toLowerCase().replace(/[^a-z]/g, "");
+// Blocked only as a whole word. Matching these inside other words would reject
+// "cocktail", "spicy", "Dickens" and "snigger".
+const WHOLE_WORD =
+  /^(?:shit(?:s|ty|ter|ted|ting|head|hole|show)?|cunts?|dick(?:s|heads?)?|puss(?:y|ies)|slut(?:s|ty)?|bastards?|niggers?|niggas?|chinks?|spics?|fags?|retard(?:s|ed)?|cock(?:s|suckers?)?)$/;
+
+function isBlocked(word: string): boolean {
+  return ANYWHERE.test(word) || WHOLE_WORD.test(word);
 }
 
 export function containsProfanity(text: string): boolean {
-  const words = text.toLowerCase().split(/[^a-z]+/).filter(Boolean);
-  if (words.some((word) => BLOCKLIST.some((bad) => word.includes(bad)))) return true;
+  // A pussy bow is a blouse collar.
+  const lower = text.toLowerCase().replace(/pussy[\s-]?bow/g, "bow");
+  if (lower.split(/[^a-z]+/).some(isBlocked)) return true;
 
-  const collapsed = collapse(text);
-  return BLOCKLIST.some((bad) => collapsed.includes(bad));
+  // Letters spaced or dotted apart: "f u c k", "f.u.c.k".
+  const spelledOut: string[] = lower.match(/\b[a-z](?:[^a-z]+[a-z]\b)+/g) ?? [];
+  return spelledOut.some((run) => isBlocked(run.replace(/[^a-z]/g, "")));
 }

@@ -15,7 +15,7 @@ It now works like a real two-level browse: pick a top-level category, then narro
 
 ## How it's built
 
-`artifacts/styleverse/src/pages/canvas.tsx`:
+`artifacts/fitcheck/src/pages/canvas.tsx`:
 
 - `subcategories` is derived per render from `allProducts`, filtered to the active top-level `category` and reduced to a deduped, ordered list of `subcategory` values — the same pattern already used for the top-level `categories` list, just scoped one level deeper. It's only computed (and only rendered) once a top-level category other than "All" is active, so there's no empty second row cluttering the default view.
 - `handleSelectCategory` resets `activeSubcategory` to "All" whenever the top-level category changes, so a stale subcategory from a previous category (e.g. "Dresses" left over from Women) can't silently filter an unrelated category down to zero results.

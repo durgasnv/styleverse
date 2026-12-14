@@ -10,7 +10,7 @@ This replaces two things that were previously fake:
 
 ### User flow
 
-1. First visit to the app: a modal ("Welcome to StyleVerse") asks for a display name. It can't be dismissed without entering one — the whole point of the app is designing/voting/sharing looks, so there's no meaningful "skip" state.
+1. First visit to the app: a modal ("Welcome to FitCheck") asks for a display name. It can't be dismissed without entering one — the whole point of the app is designing/voting/sharing looks, so there's no meaningful "skip" state.
 2. That name is sent to the backend, which returns a stable user id (creating the user record if the name is new, or returning the existing one if you type the same name again).
 3. The id + name pair is cached in `localStorage` so you're not re-prompted on future visits.
 4. From then on, saving a look in Canvas, sharing a look for voting, and the Profile page all use this real identity.
@@ -37,15 +37,15 @@ Both routes are hand-rolled, not OpenAPI-generated — consistent with the votin
 
 ### Frontend
 
-`artifacts/styleverse/src/hooks/use-identity.ts` — the identity store. Structurally identical to `use-store.ts`'s pattern (module-level cache + a subscriber list + `emit()` on change), so every component using `useIdentity()` re-renders the moment `identify()` resolves, without prop drilling or a context provider.
+`artifacts/fitcheck/src/hooks/use-identity.ts` — the identity store. Structurally identical to `use-store.ts`'s pattern (module-level cache + a subscriber list + `emit()` on change), so every component using `useIdentity()` re-renders the moment `identify()` resolves, without prop drilling or a context provider.
 
 One subtlety worth calling out because it caused a real bug during development: the backend's `/api/users/identify` response is `{ id, username }` (matching every other model's field-naming convention in this codebase — `id`, not `userId`). `identify()` explicitly maps `data.id → userId` when building the `Identity` object it caches. Relying on a blind `as Identity` cast here previously produced an object shaped `{id, username}` that silently had `identity.userId === undefined` everywhere it was read — the modal still closed successfully (the object itself was truthy), but every downstream `userId` was `undefined`, and saving a look failed with a "userId is required" 400 from the backend. The fix is the explicit field mapping now in the code; the lesson is that a type cast on a `fetch().json()` result doesn't validate anything at runtme, so any field-name mismatch between client and server fails silently until something downstream needs that specific field.
 
-`artifacts/styleverse/src/components/IdentityGate.tsx` — the onboarding modal itself: a plain fixed-position overlay (not a Radix `Dialog`, deliberately — a `Dialog` always renders a close button, and this modal is meant to be non-dismissable until a name is entered). It renders `null` once `useIdentity()` is non-null, and is mounted as a sibling to the router in `App.tsx` so it overlays on top of whatever page happened to load first, rather than blocking the route tree from rendering underneath it.
+`artifacts/fitcheck/src/components/IdentityGate.tsx` — the onboarding modal itself: a plain fixed-position overlay (not a Radix `Dialog`, deliberately — a `Dialog` always renders a close button, and this modal is meant to be non-dismissable until a name is entered). It renders `null` once `useIdentity()` is non-null, and is mounted as a sibling to the router in `App.tsx` so it overlays on top of whatever page happened to load first, rather than blocking the route tree from rendering underneath it.
 
-`artifacts/styleverse/src/hooks/use-looks.ts` — `useLooks(userId)`, `useSaveLook(userId)`, `useDeleteLook(userId)`, built directly on `@tanstack/react-query`'s `useQuery`/`useMutation` (used directly here, not through the generated `@workspace/api-client-react` hooks, since Looks isn't part of the OpenAPI-driven catalog surface). Queries are `enabled: !!userId`, so a component renders correctly even before the identity modal resolves — it just doesn't fetch anything yet.
+`artifacts/fitcheck/src/hooks/use-looks.ts` — `useLooks(userId)`, `useSaveLook(userId)`, `useDeleteLook(userId)`, built directly on `@tanstack/react-query`'s `useQuery`/`useMutation` (used directly here, not through the generated `@workspace/api-client-react` hooks, since Looks isn't part of the OpenAPI-driven catalog surface). Queries are `enabled: !!userId`, so a component renders correctly even before the identity modal resolves — it just doesn't fetch anything yet.
 
-`artifacts/styleverse/src/lib/looks-api.ts` — plain `fetch` wrappers (`createLook`, `fetchLooks`, `deleteLook`), same style as `voting-api.ts`.
+`artifacts/fitcheck/src/lib/looks-api.ts` — plain `fetch` wrappers (`createLook`, `fetchLooks`, `deleteLook`), same style as `voting-api.ts`.
 
 ### What changed in existing pages
 
@@ -54,10 +54,10 @@ One subtlety worth calling out because it caused a real bug during development: 
 - **`companion.tsx`**: the `?lookId=` deep link (used when scoring a previously-saved look) now resolves against the fetched `looks` array instead of local state.
 - **`vote-room.tsx`**: casts and creator-attribution now use `identity.userId` instead of the retired anonymous voter id.
 - **`use-store.ts`**: `myLooks`, `saveLook`, and `removeLook` were removed entirely — nothing reads them anymore, so they were deleted rather than left as dead code.
-- **`profile.tsx`**: shows the real `identity.username` instead of the hardcoded "StyleVerse User" placeholder.
+- **`profile.tsx`**: shows the real `identity.username` instead of the hardcoded "FitCheck User" placeholder.
 
 ### What's deliberately not built
 
-- No password, no session expiry, no way to "log out" and re-identify as someone else on the same browser (the only way to change identity is to clear the `styleverse_identity` localStorage key).
+- No password, no session expiry, no way to "log out" and re-identify as someone else on the same browser (the only way to change identity is to clear the `fitcheck_identity` localStorage key).
 - No verification that a username actually belongs to the person typing it — anyone can type any existing username and immediately act as that user, since there's no password gate. Acceptable for a hackathon demo; would need real auth to close this gap.
 - [Fashion Challenges](1400_fashion-challenges.md) (submissions, challenge-entry voting) now uses this same identity system for real, server-enforced voting — that gap has since been closed.

@@ -23,7 +23,7 @@
 ### Task 1: Write the matching algorithm
 
 **Files:**
-- Create: `artifacts/styleverse/src/lib/find-alternatives.ts`
+- Create: `artifacts/fitcheck/src/lib/find-alternatives.ts`
 
 **Interfaces:**
 - Produces: `findAlternatives(priciest: Product, allProducts: Product[], currentOutfitIds: string[], limit?: number): Product[]` — used by Task 2's modal.
@@ -66,18 +66,18 @@ export function findAlternatives(
 Run:
 ```bash
 export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" && nvm use 24 >/dev/null 2>&1 && corepack disable >/dev/null 2>&1 && export PATH="$PATH:/home/durga/.nvm/versions/node/v20.9.0/bin"
-pnpm --filter @workspace/styleverse run typecheck
+pnpm --filter @workspace/fitcheck run typecheck
 ```
 Expected: passes.
 
 - [ ] **Step 3: Manual sanity check against real seeded data**
 
-There's no test framework in this repo, so verify with a throwaway script run via `tsx` (already a dependency, used the same way by `scripts/src/seed-mongo.ts`). Write this to a scratch location — do NOT put it inside `artifacts/styleverse/src` or any other package, since it is not meant to be committed:
+There's no test framework in this repo, so verify with a throwaway script run via `tsx` (already a dependency, used the same way by `scripts/src/seed-mongo.ts`). Write this to a scratch location — do NOT put it inside `artifacts/fitcheck/src` or any other package, since it is not meant to be committed:
 
 ```ts
 // /tmp/verify-find-alternatives.ts
-import { findAlternatives } from '/mnt/c/Users/durga/OneDrive/Desktop/svc/artifacts/styleverse/src/lib/find-alternatives';
-import { MOCK_PRODUCTS } from '/mnt/c/Users/durga/OneDrive/Desktop/svc/artifacts/styleverse/src/data/mock-data';
+import { findAlternatives } from '/mnt/c/Users/durga/OneDrive/Desktop/svc/artifacts/fitcheck/src/lib/find-alternatives';
+import { MOCK_PRODUCTS } from '/mnt/c/Users/durga/OneDrive/Desktop/svc/artifacts/fitcheck/src/data/mock-data';
 
 // Pick the single most expensive product in the whole seeded catalog as a stand-in "priciest item".
 const priciest = [...MOCK_PRODUCTS].sort((a, b) => b.price - a.price)[0];
@@ -107,8 +107,8 @@ Delete the scratch file afterward: `rm /tmp/verify-find-alternatives.ts`.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add artifacts/styleverse/src/lib/find-alternatives.ts
-git commit -m "feat(styleverse): add find-alternatives matching algorithm"
+git add artifacts/fitcheck/src/lib/find-alternatives.ts
+git commit -m "feat(fitcheck): add find-alternatives matching algorithm"
 ```
 
 ---
@@ -116,7 +116,7 @@ git commit -m "feat(styleverse): add find-alternatives matching algorithm"
 ### Task 2: Build the `FindAlternativesModal` component
 
 **Files:**
-- Create: `artifacts/styleverse/src/components/FindAlternativesModal.tsx`
+- Create: `artifacts/fitcheck/src/components/FindAlternativesModal.tsx`
 
 **Interfaces:**
 - Consumes: `findAlternatives` from Task 1 (`../lib/find-alternatives`), `Product` type from `../data/mock-data`.
@@ -210,15 +210,15 @@ export function FindAlternativesModal({
 Run:
 ```bash
 export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" && nvm use 24 >/dev/null 2>&1 && corepack disable >/dev/null 2>&1 && export PATH="$PATH:/home/durga/.nvm/versions/node/v20.9.0/bin"
-pnpm --filter @workspace/styleverse run typecheck
+pnpm --filter @workspace/fitcheck run typecheck
 ```
 Expected: passes. (The component isn't imported anywhere yet, so this only checks it's internally well-typed — Task 3 wires it up.)
 
 - [ ] **Step 3: Commit**
 
 ```bash
-git add artifacts/styleverse/src/components/FindAlternativesModal.tsx
-git commit -m "feat(styleverse): add FindAlternativesModal component"
+git add artifacts/fitcheck/src/components/FindAlternativesModal.tsx
+git commit -m "feat(fitcheck): add FindAlternativesModal component"
 ```
 
 ---
@@ -226,7 +226,7 @@ git commit -m "feat(styleverse): add FindAlternativesModal component"
 ### Task 3: Wire the modal and swap state into `companion.tsx`
 
 **Files:**
-- Modify: `artifacts/styleverse/src/pages/companion.tsx`
+- Modify: `artifacts/fitcheck/src/pages/companion.tsx`
 
 **Interfaces:**
 - Consumes: `findAlternatives` indirectly via `FindAlternativesModal` (Task 2), `Product` type from `../data/mock-data`, `useToast` from `@/hooks/use-toast` (already used elsewhere in this codebase, e.g. `SubmissionDetailModal.tsx`).
@@ -482,7 +482,7 @@ Note the `alternativesModalOpen ? (analysisData?.priciest ?? null) : null` guard
 Run:
 ```bash
 export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" && nvm use 24 >/dev/null 2>&1 && corepack disable >/dev/null 2>&1 && export PATH="$PATH:/home/durga/.nvm/versions/node/v20.9.0/bin"
-pnpm --filter @workspace/styleverse run typecheck
+pnpm --filter @workspace/fitcheck run typecheck
 ```
 Expected: passes.
 
@@ -502,8 +502,8 @@ No automated tests exist for this repo's frontend. Verify by hand:
 - [ ] **Step 7: Commit**
 
 ```bash
-git add artifacts/styleverse/src/pages/companion.tsx
-git commit -m "feat(styleverse): wire up Find Better Alternatives modal and session-only swap"
+git add artifacts/fitcheck/src/pages/companion.tsx
+git commit -m "feat(fitcheck): wire up Find Better Alternatives modal and session-only swap"
 ```
 
 ---

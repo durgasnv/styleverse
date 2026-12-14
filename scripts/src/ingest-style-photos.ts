@@ -1,6 +1,6 @@
 // Ingests raw per-style product photo folders (see README below) into:
-//   1. artifacts/styleverse/public/img/<slug>.<ext>        (copied, renamed images)
-//   2. artifacts/styleverse/src/data/ingested-products.ts  (generated Product/StyleHub data)
+//   1. artifacts/fitcheck/public/img/<slug>.<ext>        (copied, renamed images)
+//   2. artifacts/fitcheck/src/data/ingested-products.ts  (generated Product/StyleHub data)
 //   3. scripts/out/style-ingest-review.csv                 (human-readable review sheet)
 //
 // Usage:
@@ -216,8 +216,8 @@ function buildProduct(
 function main() {
   const sourceDir = process.argv[2] ?? "/mnt/c/Users/durga/Downloads";
   const repoRoot = join(scriptDir, "..", "..");
-  const imgDestDir = join(repoRoot, "artifacts", "styleverse", "public", "img");
-  const dataDestFile = join(repoRoot, "artifacts", "styleverse", "src", "data", "ingested-products.ts");
+  const imgDestDir = join(repoRoot, "artifacts", "fitcheck", "public", "img");
+  const dataDestFile = join(repoRoot, "artifacts", "fitcheck", "src", "data", "ingested-products.ts");
   const csvOutDir = join(scriptDir, "..", "out");
   const csvOutFile = join(csvOutDir, "style-ingest-review.csv");
 
