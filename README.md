@@ -51,7 +51,7 @@ See `artifacts/fitcheck/architecture-diagram.svg` for the high-level architectur
 
 ## How to Run It / See the Output
 
-Prerequisites: Node 22+ (Node 24 recommended), pnpm, and a MongoDB connection string (a free [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) cluster works).
+Prerequisites: Node 22+ (Node 24 recommended) and a MongoDB connection string (a free [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) cluster works). On Windows, run these commands in Git Bash.
 
 ```bash
 cp .env.example .env
@@ -61,7 +61,13 @@ cp .env.example .env
 ./run.sh
 ```
 
-This installs dependencies on first run, starts the API server, waits for it to be healthy, and starts the frontend — then opens `http://localhost:20978` in your browser automatically.
+This installs dependencies on first run, fills an empty database with the starter catalog, starts the API server, waits for it to be healthy, and starts the frontend — then opens `http://localhost:20978` in your browser automatically.
+
+To put the products, hubs and challenges back to their starting state, run the command below. It replaces everything in those three collections, including challenge entries and votes.
+
+```bash
+MONGODB_URI="<connection string>" pnpm --filter @workspace/scripts run seed-mongo
+```
 
 Without `OPENROUTER_API_KEY` set, the app still runs; only AI try-on generation and the Style Companion's mentor tip are skipped.
 

@@ -6,8 +6,8 @@ set -m # give each backgrounded job its own process group, so cleanup can kill i
 
 cd "$(dirname "$0")"
 
-PORT_API=8080
-PORT_WEB=20978
+PORT_API="${PORT_API:-8080}"
+PORT_WEB="${PORT_WEB:-20978}"
 
 # This project targets Node 24 (see .replit). Vite 7 requires Node >=20.19 or
 # >=22.12 and fails at runtime on older Node 20.x, so prefer an nvm-installed
@@ -23,12 +23,12 @@ if [ "$NODE_MAJOR" -lt 22 ] 2>/dev/null; then
   echo "Warning: running Node $(node --version 2>/dev/null). This project needs Node >=20.19 (or >=22.12+) for Vite 7 — if the frontend fails to start, install Node 22+ (e.g. via nvm)." >&2
 fi
 
-if ! command -v pnpm >/dev/null 2>&1; then
-  corepack enable >/dev/null 2>&1 || true
-fi
-if ! command -v pnpm >/dev/null 2>&1; then
-  echo "pnpm is required but not installed. Install it: https://pnpm.io/installation" >&2
-  exit 1
+# Use pnpm if it's installed, otherwise run the version this repo pins through
+# npx, which comes with Node.
+if command -v pnpm >/dev/null 2>&1; then
+  PNPM="pnpm"
+else
+  PNPM="npx --yes $(node -p 'require("./package.json").packageManager')"
 fi
 
 if [ ! -f .env ]; then
@@ -38,9 +38,20 @@ if [ ! -f .env ]; then
   exit 1
 fi
 
-set -a
-source .env
-set +a
+# Read .env as plain text. Sourcing it as a script would cut an Atlas address
+# short at the "&" in "?retryWrites=true&w=majority".
+while IFS= read -r line || [ -n "$line" ]; do
+  line="${line%$'\r'}"
+  line="${line#export }"
+  [[ "$line" =~ ^([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*=[[:space:]]*(.*)$ ]] || continue
+  key="${BASH_REMATCH[1]}"
+  value="${BASH_REMATCH[2]}"
+  value="${value%"${value##*[![:space:]]}"}"
+  if [[ "$value" =~ ^\"(.*)\"$ || "$value" =~ ^\'(.*)\'$ ]]; then
+    value="${BASH_REMATCH[1]}"
+  fi
+  export "$key=$value"
+done < .env
 
 if [ -z "$MONGODB_URI" ]; then
   echo "MONGODB_URI is not set in .env — add your MongoDB connection string and re-run ./run.sh." >&2
@@ -49,31 +60,46 @@ fi
 
 if [ ! -d node_modules ]; then
   echo "Installing dependencies (first run only, this can take a minute)..."
-  pnpm install
+  $PNPM install
+fi
+
+echo "Checking the database (adds the starter catalog if it's empty)..."
+if ! $PNPM --filter @workspace/scripts run seed-mongo --if-empty; then
+  echo "Could not reach the database. Check MONGODB_URI in .env, and that the database is running and allows your IP address." >&2
+  exit 1
 fi
 
 echo "Starting API server on port $PORT_API..."
-(cd artifacts/api-server && PORT="$PORT_API" MONGODB_URI="$MONGODB_URI" OPENROUTER_API_KEY="$OPENROUTER_API_KEY" MENTOR_TIP_OPENROUTER_API_KEY="$MENTOR_TIP_OPENROUTER_API_KEY" FASHN_API_KEY="$FASHN_API_KEY" TRYON_ENGINE="$TRYON_ENGINE" pnpm run dev) &
+(cd artifacts/api-server && node build.mjs)
+# Run node directly rather than through pnpm, so stopping this script stops the
+# server itself on every system.
+(cd artifacts/api-server && PORT="$PORT_API" exec node --enable-source-maps dist/index.mjs) &
 API_PID=$!
 
 cleanup() {
   echo ""
   echo "Shutting down..."
-  # Kill the API server's whole process group (pnpm -> esbuild/node), not just
-  # the immediate subshell, so nothing keeps holding port 8080 afterward.
   kill -- "-$API_PID" 2>/dev/null || kill "$API_PID" 2>/dev/null || true
   wait "$API_PID" 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
 
 echo "Waiting for the API server to be ready..."
+API_READY=""
 for _ in $(seq 1 60); do
+  # Checked first: another program on the same port could answer the request below.
+  kill -0 "$API_PID" 2>/dev/null || break
   if [ "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT_API/api/healthz" 2>/dev/null)" = "200" ]; then
+    API_READY=1
     echo "API server is up."
     break
   fi
   sleep 1
 done
+if [ -z "$API_READY" ]; then
+  echo "The API server did not start, so the app would have no data. The error is above. If port $PORT_API is taken, try: PORT_API=8090 ./run.sh" >&2
+  exit 1
+fi
 
 URL="http://localhost:$PORT_WEB"
 (
@@ -93,4 +119,4 @@ echo "Press Ctrl+C to stop everything."
 echo ""
 
 cd artifacts/fitcheck
-PORT="$PORT_WEB" BASE_PATH=/ API_PROXY_PORT="$PORT_API" pnpm run dev
+PORT="$PORT_WEB" API_PROXY_PORT="$PORT_API" node node_modules/vite/bin/vite.js --host 0.0.0.0
